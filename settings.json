@@ -1,0 +1,19 @@
+{
+  "protocols": [
+    "https",
+    "socks5"
+  ],
+  "threads": 100,
+  "timeout": 5,
+  "scrape_limit": 500,
+  "max_unlimited": false,
+  "selected_providers": null,
+  "source_mode": "online",
+  "local_file_path": null,
+  "target_url": "https://www.google.com/generate_204",
+  "target_label": "Google",
+  "data_test_enabled": false,
+  "data_workers": 2,
+  "last_export_dir": null,
+  "saved_at": "2026-12-24T12:27:19"
+}

@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS // Proxy Grabber & Checker</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#090d16',
+                            panel: '#111827',
+                            border: '#1f2937',
+                            accent: '#10b981',
+                            cyan: '#06b6d4',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Cyber/Terminal Aesthetic Styles */
+        body {
+            background-color: #060911;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.06) 0px, transparent 50%),
+                linear-gradient(to right, rgba(31, 41, 55, 0.2) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 41, 55, 0.2) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* Custom Scrollbar for Terminal */
+        .terminal-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .terminal-scroll::-webkit-scrollbar-track {
+            background: #090d16;
+            border-radius: 4px;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 4px;
+            border: 1px solid #374151;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+
+        /* Range Slider Customization */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1f2937;
+            border-radius: 999px;
+            border: 1px solid #374151;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #34d399;
+        }
+
+        /* Progress Bar Stripes Animation */
+        @keyframes progress-stripes {
+            from { background-position: 1rem 0; }
+            to { background-position: 0 0; }
+        }
+        .animate-stripes {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.15) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.15) 50%,
+                rgba(255, 255, 255, 0.15) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 1rem 1rem;
+            animation: progress-stripes 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-sans min-h-screen flex flex-col selection:bg-emerald-500 selection:text-slate-950">
+
+    <!-- Top Navigation / Status Header -->
+    <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <!-- Brand Title -->
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/40 flex items-center justify-center shadow-[0_0_15px_rgba(16,185,129,0.2)]">
+                    <i data-lucide="shield-check" class="w-6 h-6 text-emerald-400"></i>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="font-mono font-bold text-lg tracking-wider text-white">NEXUS<span class="text-emerald-400">//</span>PROXY</h1>
+                        <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">v3.4.0</span>
+                    </div>
+                    <p class="text-xs text-slate-400 font-mono">High-Concurrency Proxy Scraper & Validator Engine</p>
+                </div>
+            </div>
+
+            <!-- Engine Status Pill -->
+            <div class="flex items-center space-x-4">
+                <div class="hidden sm:flex items-center space-x-2 text-xs font-mono text-slate-400 bg-slate-900/90 px-3 py-1.5 rounded-lg border border-slate-800">
+                    <i data-lucide="cpu" class="w-4 h-4 text-cyan-400"></i>
+                    <span>ASYNC SOCKET POOL</span>
+                </div>
+                <div id="statusBadge" class="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 font-mono text-xs font-medium text-slate-300 transition-all duration-300">
+                    <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <span id="statusText">SYSTEM IDLE</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: Configuration & Execution Controls (4 Cols on Desktop) -->
+            <section class="lg:col-span-4 flex flex-col gap-6">
+                
+                <!-- 1. Configuration Panel -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xl backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-5">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="font-mono font-semibold text-sm uppercase tracking-wider text-slate-200">Configuration Panel</h2>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">CFG-01</span>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Protocol Selectors -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="network" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                    Target Protocols
+                                </label>
+                                <span id="protoWarning" class="hidden text-[11px] font-mono text-rose-400 animate-pulse">Select at least 1!</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <!-- HTTP -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="http" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>HTTP</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- HTTPS -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="https" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>HTTPS</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- SOCKS4 -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="socks4" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>SOCKS4</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- SOCKS5 -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="socks5" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>SOCKS5</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Data Source Toggle -->
+                        <div>
+                            <label class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5 mb-2.5">
+                                <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                Proxy Data Source
+                            </label>
+                            
+                            <!-- Segmented Mode Selector -->
+                            <div class="grid grid-cols-2 p-1 bg-slate-950 rounded-lg border border-slate-800 mb-3">
+                                <button type="button" id="btnSourceOnline" class="py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm">
+                                    <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                    <span>Auto Grabber</span>
+                                </button>
+                                <button type="button" id="btnSourceLocal" class="py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5">
+                                    <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+                                    <span>Local (.txt)</span>
+                                </button>
+                            </div>
+
+                            <!-- Online Auto Grabber Info Box -->
+                            <div id="onlineSourcePanel" class="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 text-xs font-mono text-slate-400 flex items-start space-x-2.5">
+                                <i data-lucide="radio" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5 animate-pulse"></i>
+                                <div>
+                                    <p class="text-slate-300 font-medium">Online Scraper Nodes Ready</p>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Connected to 18 public proxy feeds & GitHub repositories.</p>
+                                </div>
+                            </div>
+
+                            <!-- Local File Upload Dropzone (Hidden by default) -->
+                            <div id="localSourcePanel" class="hidden">
+                                <label for="proxyFileInput" class="cursor-pointer flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-700 hover:border-emerald-500/60 rounded-lg bg-slate-950/50 hover:bg-slate-950 transition-all group">
+                                    <i data-lucide="file-text" class="w-6 h-6 text-slate-400 group-hover:text-emerald-400 mb-1.5 transition-colors"></i>
+                                    <span id="fileNameDisplay" class="text-xs font-mono text-slate-300 text-center break-all">Click to load local proxy list (.txt)</span>
+                                    <span id="fileCountDisplay" class="text-[11px] font-mono text-slate-500 mt-0.5">Format: IP:PORT or protocol://IP:PORT</span>
+                                    <input id="proxyFileInput" type="file" accept=".txt" class="hidden">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Concurrency Control (Threads / Bots) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="threadsSlider" class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    Threads / Bots
+                                </label>
+                                <div class="flex items-center space-x-1">
+                                    <input type="number" id="threadsNumber" min="1" max="500" value="100" 
+                                        class="w-16 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded px-2 py-0.5 text-right font-mono text-xs text-emerald-400 focus:outline-none">
+                                </div>
+                            </div>
+                            <input type="range" id="threadsSlider" min="1" max="500" value="100" class="w-full">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>1 Thread</span>
+                                <span>250</span>
+                                <span>500 Max</span>
+                            </div>
+                        </div>
+
+                        <!-- Timeout Setting -->
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label for="timeoutInput" class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                    Timeout (Seconds)
+                                </label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="timeoutInput" min="1" max="60" value="5" 
+                                        class="w-24 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg pl-3 pr-8 py-1.5 font-mono text-xs text-slate-200 focus:outline-none transition-colors">
+                                    <span class="absolute right-2.5 text-[11px] font-mono text-slate-500 pointer-events-none">sec</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Execution Controls -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xl backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="terminal-square" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="font-mono font-semibold text-sm uppercase tracking-wider text-slate-200">Execution Controls</h2>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">EXEC-02</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                        <!-- START Button (Primary / Green) -->
+                        <button id="btnStart" type="button" 
+                            class="w-full py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] transition-all disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span>START ENGINE</span>
+                        </button>
+
+                        <div class="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1">
+                            <!-- PAUSE / RESUME Button (Warning / Yellow) -->
+                            <button id="btnPause" type="button" disabled
+                                class="w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                                <i id="pauseIcon" data-lucide="pause" class="w-4 h-4"></i>
+                                <span id="pauseText">PAUSE</span>
+                            </button>
+
+                            <!-- STOP Button (Danger / Red) -->
+                            <button id="btnStop" type="button" disabled
+                                class="w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                                <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                                <span>STOP</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- RIGHT COLUMN: Live Dashboard & Output Console (8 Cols on Desktop) -->
+            <section class="lg:col-span-8 flex flex-col gap-6">
+                
+                <!-- 3. Live Dashboard & Statistics -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xl backdrop-blur-sm">
+                    <!-- Progress Header & Bar -->
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i>
+                                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-300">Task Progress</span>
+                                <span id="activeConfigSummary" class="hidden sm:inline-block text-[11px] font-mono text-slate-500 pl-2 border-l border-slate-800">
+                                    [100 Threads // 5s Timeout]
+                                </span>
+                            </div>
+                            <span id="progressPercentage" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+                        </div>
+                        <!-- Dynamic Progress Bar -->
+                        <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                            <div id="progressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Statistic Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                        <!-- Total Proxies -->
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-lg p-3.5 relative overflow-hidden group">
+                            <div class="flex items-center justify-between text-slate-400 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider">Total Proxies</span>
+                                <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+                            </div>
+                            <div id="statTotal" class="font-mono text-2xl font-bold text-white tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">Loaded in queue</div>
+                        </div>
+
+                        <!-- Checking... -->
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-lg p-3.5 relative overflow-hidden">
+                            <div class="flex items-center justify-between text-slate-400 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider">Checking...</span>
+                                <i data-lucide="loader-2" id="checkingSpinner" class="w-4 h-4 text-amber-400"></i>
+                            </div>
+                            <div id="statChecking" class="font-mono text-2xl font-bold text-amber-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">Remaining targets</div>
+                        </div>
+
+                        <!-- Live (Valid) -->
+                        <div class="bg-slate-950/80 border border-emerald-500/30 rounded-lg p-3.5 relative overflow-hidden shadow-[inset_0_0_20px_rgba(16,185,129,0.05)]">
+                            <div class="flex items-center justify-between text-emerald-400/90 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider font-semibold">Live (Valid)</span>
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+                            </div>
+                            <div id="statLive" class="font-mono text-2xl font-bold text-emerald-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-emerald-500/70 mt-1">Verified working</div>
+                        </div>
+
+                        <!-- Dead (Failed) -->
+                        <div class="bg-slate-950/80 border border-rose-500/20 rounded-lg p-3.5 relative overflow-hidden">
+                            <div class="flex items-center justify-between text-rose-400/90 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider">Dead (Failed)</span>
+                                <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
+                            </div>
+                            <div id="statDead" class="font-mono text-2xl font-bold text-rose-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">Connection dropped</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Real-Time Output Console (Terminal View) -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl shadow-xl backdrop-blur-sm flex flex-col overflow-hidden">
+                    <!-- Terminal Window Header -->
+                    <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center space-x-3">
+                            <!-- macOS style window dots -->
+                            <div class="flex space-x-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
+                            </div>
+                            <div class="flex items-center space-x-1.5 font-mono text-xs text-slate-300 pl-2 border-l border-slate-800">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>root@nexus-validator:~/live_proxies#</span>
+                            </div>
+                        </div>
+
+                        <!-- Terminal Utility Buttons -->
+                        <div class="flex items-center space-x-2">
+                            <button id="btnCopyConsole" type="button" title="Copy Live Proxies"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] flex items-center space-x-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
+                                <span id="copyBtnText">Copy All</span>
+                            </button>
+                            <button id="btnExportTxt" type="button" title="Download .txt"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] flex items-center space-x-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="download" class="w-3 h-3 text-emerald-400"></i>
+                                <span>Export .TXT</span>
+                            </button>
+                            <button id="btnClearConsole" type="button" title="Clear Console"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/30 font-mono text-[11px] flex items-center space-x-1 transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                <span>Clear</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Scrollable Output Box -->
+                    <div id="terminalOutput" class="terminal-scroll h-[380px] overflow-y-auto p-4 bg-[#05080f] font-mono text-xs sm:text-sm space-y-1.5 select-text">
+                        <!-- Initial Welcome Prompt -->
+                        <div id="terminalPlaceholder" class="text-slate-500 space-y-1">
+                            <p class="text-slate-400">// NEXUS Proxy Grabber & Validator Terminal Initialized...</p>
+                            <p>// Output format strictly locked to: <span class="text-emerald-400">protocol://IP:PORT</span></p>
+                            <p>// Configure parameters on the left and press <span class="text-emerald-400 font-semibold">[START ENGINE]</span> to begin.</p>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Footer Bar -->
+                    <div class="bg-slate-950 px-4 py-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <div class="flex items-center space-x-2">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500/70"></span>
+                            <span>STREAM: <span id="streamStatusText" class="text-slate-300">STANDBY</span></span>
+                        </div>
+                        <div>
+                            <span>CAPTURED LINES: <strong id="consoleLineCount" class="text-emerald-400">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Non-Intrusive Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 border border-emerald-500/50 text-slate-100 px-4 py-3 rounded-lg shadow-2xl flex items-center space-x-3 font-mono text-xs">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <!-- Embedded Vanilla JavaScript Logic -->
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- Application State ---
+        const state = {
+            isRunning: false,
+            isPaused: false,
+            timerId: null,
+            sourceMode: 'online', // 'online' | 'local'
+            loadedLocalProxies: [],
+            totalProxies: 0,
+            checkedCount: 0,
+            liveCount: 0,
+            deadCount: 0,
+            capturedProxies: []
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            protocolCheckboxes: document.querySelectorAll('.protocol-checkbox'),
+            protoWarning: document.getElementById('protoWarning'),
+            btnSourceOnline: document.getElementById('btnSourceOnline'),
+            btnSourceLocal: document.getElementById('btnSourceLocal'),
+            onlineSourcePanel: document.getElementById('onlineSourcePanel'),
+            localSourcePanel: document.getElementById('localSourcePanel'),
+            proxyFileInput: document.getElementById('proxyFileInput'),
+            fileNameDisplay: document.getElementById('fileNameDisplay'),
+            fileCountDisplay: document.getElementById('fileCountDisplay'),
+            threadsSlider: document.getElementById('threadsSlider'),
+            threadsNumber: document.getElementById('threadsNumber'),
+            timeoutInput: document.getElementById('timeoutInput'),
+            btnStart: document.getElementById('btnStart'),
+            btnPause: document.getElementById('btnPause'),
+            pauseIcon: document.getElementById('pauseIcon'),
+            pauseText: document.getElementById('pauseText'),
+            btnStop: document.getElementById('btnStop'),
+            statusBadge: document.getElementById('statusBadge'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            activeConfigSummary: document.getElementById('activeConfigSummary'),
+            progressBar: document.getElementById('progressBar'),
+            progressPercentage: document.getElementById('progressPercentage'),
+            checkingSpinner: document.getElementById('checkingSpinner'),
+            statTotal: document.getElementById('statTotal'),
+            statChecking: document.getElementById('statChecking'),
+            statLive: document.getElementById('statLive'),
+            statDead: document.getElementById('statDead'),
+            terminalOutput: document.getElementById('terminalOutput'),
+            terminalPlaceholder: document.getElementById('terminalPlaceholder'),
+            streamStatusText: document.getElementById('streamStatusText'),
+            consoleLineCount: document.getElementById('consoleLineCount'),
+            btnCopyConsole: document.getElementById('btnCopyConsole'),
+            copyBtnText: document.getElementById('copyBtnText'),
+            btnExportTxt: document.getElementById('btnExportTxt'),
+            btnClearConsole: document.getElementById('btnClearConsole'),
+            toastNotification: document.getElementById('toastNotification'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        // --- Helper: Show Toast Message ---
+        let toastTimeout;
+        function showToast(message) {
+            els.toastMessage.textContent = message;
+            els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                els.toastNotification.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // --- Synchronize Threads Slider & Number Input ---
+        function updateConfigSummary() {
+            const threads = els.threadsNumber.value;
+            const timeout = els.timeoutInput.value;
+            els.activeConfigSummary.textContent = `[${threads} Threads // ${timeout}s Timeout]`;
+        }
+
+        els.threadsSlider.addEventListener('input', (e) => {
+            els.threadsNumber.value = e.target.value;
+            updateConfigSummary();
+        });
+
+        els.threadsNumber.addEventListener('input', (e) => {
+            let val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 500) val = 500;
+            els.threadsSlider.value = val;
+            updateConfigSummary();
+        });
+
+        els.timeoutInput.addEventListener('input', updateConfigSummary);
+
+        // --- Data Source Toggle Logic ---
+        els.btnSourceOnline.addEventListener('click', () => {
+            if (state.isRunning) return;
+            state.sourceMode = 'online';
+            els.btnSourceOnline.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm";
+            els.btnSourceLocal.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5";
+            els.onlineSourcePanel.classList.remove('hidden');
+            els.localSourcePanel.classList.add('hidden');
+        });
+
+        els.btnSourceLocal.addEventListener('click', () => {
+            if (state.isRunning) return;
+            state.sourceMode = 'local';
+            els.btnSourceLocal.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm";
+            els.btnSourceOnline.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5";
+            els.localSourcePanel.classList.remove('hidden');
+            els.onlineSourcePanel.classList.add('hidden');
+        });
+
+        // --- Local Proxy File (.txt) Reader ---
+        els.proxyFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            els.fileNameDisplay.textContent = file.name;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const lines = event.target.result
+                    .split(/\r?\n/)
+                    .map(l => l.trim())
+                    .filter(l => l.length > 0);
+                state.loadedLocalProxies = lines;
+                els.fileCountDisplay.textContent = `${lines.length} proxies parsed from file`;
+                els.fileCountDisplay.className = "text-[11px] font-mono text-emerald-400 mt-0.5";
+                showToast(`Loaded ${lines.length} proxies from ${file.name}`);
+            };
+            reader.readAsText(file);
+        });
+
+        // --- Helper: Get Selected Protocols ---
+        function getSelectedProtocols() {
+            return Array.from(els.protocolCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+        }
+
+        // --- Helper: Generate Realistic Dummy Proxy (protocol://IP:PORT) ---
+        const commonPorts = [80, 8080, 3128, 1080, 4145, 8888, 9050, 8443, 3129, 10808];
+        
+        function generateDummyProxy(protocols) {
+            const protocol = protocols[Math.floor(Math.random() * protocols.length)];
+
+            // If user loaded a local .txt list with entries, use those IPs/ports if available
+            if (state.sourceMode === 'local' && state.loadedLocalProxies.length > 0) {
+                const rawEntry = state.loadedLocalProxies[Math.floor(Math.random() * state.loadedLocalProxies.length)];
+                if (rawEntry.includes('://')) {
+                    return rawEntry;
+                }
+                return `${protocol}://${rawEntry}`;
+            }
+
+            // Realistic public IPv4 generator
+            const firstOctets = [45, 51, 64, 89, 103, 138, 159, 167, 178, 185, 192, 198, 203];
+            const o1 = firstOctets[Math.floor(Math.random() * firstOctets.length)];
+            const o2 = Math.floor(Math.random() * 254) + 1;
+            const o3 = Math.floor(Math.random() * 254) + 1;
+            const o4 = Math.floor(Math.random() * 254) + 1;
+            const port = commonPorts[Math.floor(Math.random() * commonPorts.length)];
+
+            return `${protocol}://${o1}.${o2}.${o3}.${o4}:${port}`;
+        }
+
+        // --- Update Top System Status Indicator ---
+        function setSystemStatus(mode) {
+            if (mode === 'running') {
+                els.statusBadge.className = "flex items-center space-x-2 px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/50 font-mono text-xs font-medium text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.2)]";
+                els.statusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                els.statusText.textContent = "ENGINE RUNNING";
+                els.checkingSpinner.classList.add('animate-spin');
+                els.progressBar.classList.add('animate-stripes');
+                els.streamStatusText.textContent = "ACTIVE (500ms)";
+                els.streamStatusText.className = "text-emerald-400 font-semibold";
+            } else if (mode === 'paused') {
+                els.statusBadge.className = "flex items-center space-x-2 px-3 py-1.5 rounded-full bg-amber-950/80 border border-amber-500/50 font-mono text-xs font-medium text-amber-300";
+                els.statusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+                els.statusText.textContent = "ENGINE PAUSED";
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "PAUSED";
+                els.streamStatusText.className = "text-amber-400 font-semibold";
+            } else if (mode === 'completed') {
+                els.statusBadge.className = "flex items-center space-x-2 px-3 py-1.5 rounded-full bg-cyan-950/80 border border-cyan-500/50 font-mono text-xs font-medium text-cyan-300";
+                els.statusDot.className = "w-2.5 h-2.5 rounded-full bg-cyan-400";
+                els.statusText.textContent = "BATCH COMPLETED";
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "COMPLETED";
+                els.streamStatusText.className = "text-cyan-400";
+            } else {
+                els.statusBadge.className = "flex items-center space-x-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 font-mono text-xs font-medium text-slate-300";
+                els.statusDot.className = "w-2.5 h-2.5 rounded-full bg-slate-400";
+                els.statusText.textContent = "SYSTEM IDLE";
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "STANDBY";
+                els.streamStatusText.className = "text-slate-300";
+            }
+        }
+
+        // --- Update Dashboard Numbers & Progress Bar ---
+        function updateDashboardUI() {
+            const remaining = Math.max(0, state.totalProxies - state.checkedCount);
+            const percent = state.totalProxies > 0 
+                ? Math.min(100, Math.round((state.checkedCount / state.totalProxies) * 100)) 
+                : 0;
+
+            els.statTotal.textContent = state.totalProxies.toLocaleString();
+            els.statChecking.textContent = remaining.toLocaleString();
+            els.statLive.textContent = state.liveCount.toLocaleString();
+            els.statDead.textContent = state.deadCount.toLocaleString();
+
+            els.progressBar.style.width = `${percent}%`;
+            els.progressPercentage.textContent = `${percent}%`;
+            els.consoleLineCount.textContent = state.capturedProxies.length.toLocaleString();
+        }
+
+        // --- Print Live Proxy to Output Console ---
+        function appendProxyToConsole(proxyString) {
+            if (els.terminalPlaceholder) {
+                els.terminalPlaceholder.classList.add('hidden');
+            }
+
+            state.capturedProxies.push(proxyString);
+
+            const line = document.createElement('div');
+            line.className = "flex items-center justify-between py-0.5 px-2 rounded hover:bg-slate-900/80 transition-colors group";
+
+            // Protocol badge coloring for visual clarity while keeping pure protocol://IP:PORT text
+            const proxySpan = document.createElement('span');
+            proxySpan.className = "text-emerald-400 font-medium tracking-wide";
+            proxySpan.textContent = proxyString;
+
+            const latencySpan = document.createElement('span');
+            const ping = Math.floor(Math.random() * 380) + 24;
+            latencySpan.className = "text-[11px] text-slate-600 group-hover:text-slate-400 select-none";
+            latencySpan.textContent = `${ping}ms [OK]`;
+
+            line.appendChild(proxySpan);
+            line.appendChild(latencySpan);
+
+            els.terminalOutput.appendChild(line);
+            els.terminalOutput.scrollTop = els.terminalOutput.scrollHeight;
+        }
+
+        // --- Toggle Inputs Disabled State During Run ---
+        function setConfigDisabled(disabled) {
+            els.protocolCheckboxes.forEach(cb => cb.disabled = disabled);
+            els.proxyFileInput.disabled = disabled;
+            els.threadsSlider.disabled = disabled;
+            els.threadsNumber.disabled = disabled;
+            els.timeoutInput.disabled = disabled;
+        }
+
+        // --- Simulation Tick (Runs every 500ms as required) ---
+        function runSimulationTick() {
+            if (!state.isRunning || state.isPaused) return;
+
+            const selectedProtocols = getSelectedProtocols();
+            const threads = parseInt(els.threadsNumber.value, 10) || 100;
+
+            // Calculate step size based on thread count so progress completes smoothly
+            const stepTotal = Math.max(2, Math.min(8, Math.ceil(threads / 35)));
+            const remainingBefore = state.totalProxies - state.checkedCount;
+            const actualStep = Math.min(stepTotal, remainingBefore);
+
+            if (actualStep <= 0) {
+                finishSimulation();
+                return;
+            }
+
+            // Always find at least 1 live proxy every 500ms tick to print to the console
+            const liveFoundThisTick = 1;
+            const deadFoundThisTick = Math.max(0, actualStep - liveFoundThisTick);
+
+            state.checkedCount += actualStep;
+            state.liveCount += liveFoundThisTick;
+            state.deadCount += deadFoundThisTick;
+
+            // Generate and print the live proxy in exact required format: protocol://IP:PORT
+            const proxyStr = generateDummyProxy(selectedProtocols);
+            appendProxyToConsole(proxyStr);
+
+            updateDashboardUI();
+
+            if (state.checkedCount >= state.totalProxies) {
+                finishSimulation();
+            }
+        }
+
+        // --- Start Engine Handler ---
+        els.btnStart.addEventListener('click', () => {
+            const selectedProtocols = getSelectedProtocols();
+            if (selectedProtocols.length === 0) {
+                els.protoWarning.classList.remove('hidden');
+                showToast('Please select at least one protocol (HTTP, HTTPS, SOCKS4, SOCKS5).');
+                return;
+            }
+            els.protoWarning.classList.add('hidden');
+
+            // Reset counters for a fresh run
+            state.isRunning = true;
+            state.isPaused = false;
+            state.checkedCount = 0;
+            state.liveCount = 0;
+            state.deadCount = 0;
+
+            // Set total proxies based on source mode
+            if (state.sourceMode === 'local' && state.loadedLocalProxies.length > 0) {
+                state.totalProxies = state.loadedLocalProxies.length;
+            } else {
+                state.totalProxies = 120; // Default batch size for mock simulation
+            }
+
+            // Update Button States
+            els.btnStart.disabled = true;
+            els.btnPause.disabled = false;
+            els.btnStop.disabled = false;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            lucide.createIcons();
+
+            setConfigDisabled(true);
+            setSystemStatus('running');
+            updateDashboardUI();
+
+            // Print first proxy immediately & start 500ms interval
+            runSimulationTick();
+            clearInterval(state.timerId);
+            state.timerId = setInterval(runSimulationTick, 500);
+        });
+
+        // --- Pause / Resume Handler ---
+        els.btnPause.addEventListener('click', () => {
+            if (!state.isRunning) return;
+
+            state.isPaused = !state.isPaused;
+
+            if (state.isPaused) {
+                els.pauseText.textContent = "RESUME";
+                els.pauseIcon.setAttribute('data-lucide', 'play');
+                els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition-all cursor-pointer";
+                setSystemStatus('paused');
+                showToast('Checker paused. Click RESUME to continue.');
+            } else {
+                els.pauseText.textContent = "PAUSE";
+                els.pauseIcon.setAttribute('data-lucide', 'pause');
+                els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all cursor-pointer";
+                setSystemStatus('running');
+                showToast('Checker resumed.');
+            }
+            lucide.createIcons();
+        });
+
+        // --- Stop Handler ---
+        els.btnStop.addEventListener('click', () => {
+            if (!state.isRunning) return;
+            clearInterval(state.timerId);
+            state.isRunning = false;
+            state.isPaused = false;
+
+            els.btnStart.disabled = false;
+            els.btnPause.disabled = true;
+            els.btnStop.disabled = true;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer";
+            lucide.createIcons();
+
+            setConfigDisabled(false);
+            setSystemStatus('idle');
+            showToast('Execution stopped by user.');
+        });
+
+        // --- Finish Simulation Naturally ---
+        function finishSimulation() {
+            clearInterval(state.timerId);
+            state.isRunning = false;
+            state.isPaused = false;
+
+            els.btnStart.disabled = false;
+            els.btnPause.disabled = true;
+            els.btnStop.disabled = true;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            lucide.createIcons();
+
+            setConfigDisabled(false);
+            setSystemStatus('completed');
+            showToast(`Validation complete! Found ${state.liveCount} live proxies.`);
+        }
+
+        // --- Terminal Action: Copy All Proxies ---
+        els.btnCopyConsole.addEventListener('click', () => {
+            if (state.capturedProxies.length === 0) {
+                showToast('No live proxies in console to copy.');
+                return;
+            }
+            const textToCopy = state.capturedProxies.join('\n');
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = textToCopy;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempTextArea);
+
+            els.copyBtnText.textContent = "Copied!";
+            showToast(`Copied ${state.capturedProxies.length} proxies to clipboard.`);
+            setTimeout(() => {
+                els.copyBtnText.textContent = "Copy All";
+            }, 1800);
+        });
+
+        // --- Terminal Action: Export .TXT ---
+        els.btnExportTxt.addEventListener('click', () => {
+            if (state.capturedProxies.length === 0) {
+                showToast('No live proxies available to export.');
+                return;
+            }
+            const blob = new Blob([state.capturedProxies.join('\n')], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `live_proxies_${Date.now()}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${state.capturedProxies.length} proxies to .TXT file.`);
+        });
+
+        // --- Terminal Action: Clear Console ---
+        els.btnClearConsole.addEventListener('click', () => {
+            state.capturedProxies = [];
+            els.terminalOutput.innerHTML = '';
+            els.terminalOutput.appendChild(els.terminalPlaceholder);
+            els.terminalPlaceholder.classList.remove('hidden');
+            els.consoleLineCount.textContent = '0';
+            showToast('Terminal output cleared.');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProxHunter</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyber: {
+                            bg: '#090d16',
+                            panel: '#111827',
+                            border: '#1f2937',
+                            accent: '#10b981',
+                            cyan: '#06b6d4',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Cyber/Terminal Aesthetic Styles */
+        body {
+            background-color: #060911;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.06) 0px, transparent 50%),
+                linear-gradient(to right, rgba(31, 41, 55, 0.2) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(31, 41, 55, 0.2) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
+        }
+
+        /* Custom Scrollbar for Terminal */
+        .terminal-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+        .terminal-scroll::-webkit-scrollbar-track {
+            background: #090d16;
+            border-radius: 4px;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb {
+            background: #1f2937;
+            border-radius: 4px;
+            border: 1px solid #374151;
+        }
+        .terminal-scroll::-webkit-scrollbar-thumb:hover {
+            background: #10b981;
+        }
+
+        /* Range Slider Customization */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #1f2937;
+            border-radius: 999px;
+            border: 1px solid #374151;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #10b981;
+            cursor: pointer;
+            -webkit-appearance: none;
+            margin-top: -7px;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.6);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #34d399;
+        }
+
+        /* Provider drawer (collapsible) + explicit pill visual sync */
+        #providerGridWrap {
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            margin-bottom: 0;
+            transition: max-height .3s ease, opacity .25s ease, margin .3s ease;
+        }
+        #providerGridWrap.expanded {
+            max-height: 460px;
+            opacity: 1;
+            margin-bottom: 10px;
+        }
+        .pill-active {
+            background-color: rgba(16, 185, 129, 0.1) !important;
+            border-color: rgba(16, 185, 129, 0.6) !important;
+            color: #6ee7b7 !important;
+        }
+
+        /* Progress Bar Stripes Animation */
+        @keyframes progress-stripes {
+            from { background-position: 1rem 0; }
+            to { background-position: 0 0; }
+        }
+        .animate-stripes {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.15) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.15) 50%,
+                rgba(255, 255, 255, 0.15) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 1rem 1rem;
+            animation: progress-stripes 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-sans h-screen overflow-hidden flex flex-col selection:bg-emerald-500 selection:text-slate-950">
+
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-3 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 h-full">
+            
+            <!-- LEFT COLUMN: Configuration & Execution Controls (4 Cols on Desktop) -->
+            <section class="lg:col-span-4 flex flex-col gap-3 self-start">
+                
+                <!-- 1. Configuration Panel -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="sliders" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="font-mono font-semibold text-sm uppercase tracking-wider text-slate-200">Configuration Panel</h2>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">CFG-01</span>
+                    </div>
+
+                    <div class="space-y-4">
+                        <!-- Protocol Selectors -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="network" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                    Target Protocols
+                                </label>
+                                <span id="protoWarning" class="hidden text-[11px] font-mono text-rose-400 animate-pulse">Select at least 1!</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <!-- HTTP -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="http" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>HTTP</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- HTTPS -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="https" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>HTTPS</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- SOCKS4 -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="socks4" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>SOCKS4</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                                <!-- SOCKS5 -->
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="socks5" class="protocol-checkbox peer sr-only" checked>
+                                    <div class="px-3 py-2.5 rounded-lg border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-400 font-mono text-xs font-medium flex items-center justify-between transition-all hover:border-slate-700">
+                                        <span>SOCKS5</span>
+                                        <i data-lucide="check-circle-2" class="w-4 h-4 opacity-20 peer-checked:opacity-100 text-emerald-400 transition-opacity"></i>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Data Source Toggle -->
+                        <div class="relative">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <label class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="database" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                    Proxy Data Source
+                                </label>
+                                <button id="targetBtn" type="button" title="Check target URL — click to change"
+                                    class="px-2 py-0.5 rounded-md bg-cyan-500/10 border border-cyan-500/40 text-cyan-300 font-mono text-[10px] font-semibold hover:bg-cyan-500/20 transition-all cursor-pointer flex items-center gap-1 whitespace-nowrap">
+                                    <i data-lucide="crosshair" class="w-3 h-3"></i>
+                                    <span id="targetBtnLabel">Target: Google</span>
+                                    <span class="text-[9px] leading-none">&#9660;</span>
+                                </button>
+                            </div>
+                            <!-- Target URL popover (floating — adds zero layout height) -->
+                            <div id="targetPopover" class="hidden absolute right-0 top-6 w-full min-w-[260px] z-40 p-3 rounded-lg bg-slate-900 border border-slate-700 shadow-2xl space-y-1.5">
+                                <div class="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-1 pb-1">Check Target URL</div>
+                                <button type="button" data-target-url="https://www.google.com/generate_204" data-target-label="Google"
+                                    class="target-preset w-full text-left px-2.5 py-2 rounded-md border border-slate-800 bg-slate-950/60 hover:border-emerald-500/60 hover:bg-emerald-500/10 font-mono text-[11px] text-slate-300 transition-all cursor-pointer flex items-center justify-between">
+                                    <span><span class="text-emerald-400 font-semibold">Google</span> <span class="text-slate-500">(Default)</span></span>
+                                    <span class="text-[10px] text-slate-500">generate_204</span>
+                                </button>
+                                <div class="pt-1">
+                                    <div class="text-[10px] font-mono text-slate-500 px-1 pb-1">Custom (auto https://)</div>
+                                    <div class="flex items-center space-x-1.5">
+                                        <input id="targetCustomInput" type="text" placeholder="example.com or full URL"
+                                            class="flex-1 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded px-2 py-1.5 font-mono text-[11px] text-slate-200 focus:outline-none">
+                                        <button id="targetCustomApply" type="button"
+                                            class="px-2.5 py-1.5 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] hover:bg-emerald-500/25 transition-colors cursor-pointer">Use</button>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Segmented Mode Selector -->
+                            <div class="grid grid-cols-2 p-1 bg-slate-950 rounded-lg border border-slate-800 mb-3">
+                                <button type="button" id="btnSourceOnline" class="py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm">
+                                    <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                                    <span>Auto Grabber</span>
+                                </button>
+                                <button type="button" id="btnSourceLocal" class="py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5">
+                                    <i data-lucide="folder-up" class="w-3.5 h-3.5"></i>
+                                    <span>Local (.txt)</span>
+                                </button>
+                            </div>
+
+                            <!-- Online Auto Grabber: Providers + Scrape Limit -->
+                            <div id="onlineSourcePanel" class="space-y-3">
+                                <!-- Provider Selection Panel -->
+                                <div class="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80">
+                                    <div class="flex items-center justify-between mb-2.5">
+                                        <span class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                            <i data-lucide="server" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                            Providers
+                                        </span>
+                                        <div class="flex items-center space-x-2">
+                                            <button id="providerToggle" type="button"
+                                                class="px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300 font-mono text-[11px] font-semibold hover:bg-slate-800 hover:border-slate-600 transition-colors cursor-pointer">
+                                                Select Providers (26/26 Selected) ▼
+                                            </button>
+                                            <button id="providerAll" type="button"
+                                                class="px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-semibold hover:bg-emerald-500/25 transition-colors cursor-pointer">
+                                                ALL PROVIDERS
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div id="providerGridWrap">
+                                <div id="providerGrid" class="grid grid-cols-3 gap-1.5">
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="ProxyScrape" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">ProxyScrape</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Geonode" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Geonode</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Proxifly" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Proxifly</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Monosans" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Monosans</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="TheSpeedX" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">TheSpeedX</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Clarketm" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Clarketm</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Jetkai" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Jetkai</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Hookzof" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Hookzof</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Roosterkid" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Roosterkid</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="HProxy" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">HProxy</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="IPLocate" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">IPLocate</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="GFPCom" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">GFPCom</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Maximilianfeix" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Maximilianfeix</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Vakhov" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Vakhov</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Hideip.me" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Hideip.me</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="MMPX12" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">MMPX12</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Zevtyardt" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Zevtyardt</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="ALIILAPRO" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">ALIILAPRO</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Vann-Dev" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Vann-Dev</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="Anonym0usWork1221" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">Anonym0us</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="openproxylist.xyz" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">openproxylist</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="rdavydov" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">rdavydov</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="ShiftyTR" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">ShiftyTR</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="prxchk" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">prxchk</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="spys.me" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">spys.me</div>
+                                </label>
+                                <label class="cursor-pointer group relative">
+                                    <input type="checkbox" value="proxylist.download" class="provider-checkbox peer sr-only" checked>
+                                    <div class="px-2 py-1.5 rounded-md border border-slate-800 bg-slate-950/60 peer-checked:bg-emerald-500/10 peer-checked:border-emerald-500/60 peer-checked:text-emerald-300 text-slate-500 font-mono text-[10px] text-center transition-all hover:border-slate-700">pl.download</div>
+                                </label>
+                                </div>
+                                </div>
+                                </div>
+                                <!-- Max Scrape Limit -->
+                                <div class="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 flex items-center justify-between">
+                                    <label for="scrapeLimitInput" class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                        <i data-lucide="gauge" class="w-3.5 h-3.5 text-amber-400"></i>
+                                        Max Scrape Limit
+                                    </label>
+                                    <div class="flex items-center space-x-2.5">
+                                        <input type="number" id="scrapeLimitInput" min="10" value="500"
+                                            class="w-20 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded px-2 py-1 text-right font-mono text-xs text-emerald-400 focus:outline-none">
+                                        <label class="cursor-pointer flex items-center space-x-1.5 text-[11px] font-mono text-slate-400 hover:text-slate-200 select-none">
+                                            <input type="checkbox" id="scrapeUnlimited" class="accent-emerald-500">
+                                            <span class="font-semibold text-slate-300">MAX (Unlimited)</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <!-- Info -->
+                                <div class="p-3 rounded-lg bg-slate-950/70 border border-slate-800/80 text-xs font-mono text-slate-400 flex items-start space-x-2.5">
+                                    <i data-lucide="radio" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5 animate-pulse"></i>
+                                    <div>
+                                        <p class="text-slate-300 font-medium">Online Scraper Nodes Ready</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Connected to 69 public feeds across 26 providers (JSON APIs + GitHub raw).</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Local File Panel (Hidden by default) -->
+                            <div id="localSourcePanel" class="hidden space-y-2.5">
+                                <button id="btnBrowseFile" type="button"
+                                    class="w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/40 transition-all cursor-pointer">
+                                    <i data-lucide="folder-up" class="w-4 h-4"></i>
+                                    <span>Browse .txt File</span>
+                                </button>
+                                <div id="localPathBox" title="Full path of the loaded .txt file"
+                                    class="p-2.5 rounded-lg bg-slate-950/80 border border-slate-800 font-mono text-[11px] text-slate-400 break-all min-h-[38px]">
+                                    No local file selected yet.
+                                </div>
+                                <div id="localCountDisplay" class="text-[11px] font-mono text-slate-500 px-1">Format: IP:PORT or protocol://IP:PORT — one per line</div>
+                            </div>
+                        </div>
+
+                        <!-- Concurrency Control (Threads / Bots) -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label for="threadsSlider" class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-400"></i>
+                                    Threads / Bots
+                                </label>
+                                <div class="flex items-center space-x-1">
+                                    <input type="number" id="threadsNumber" min="1" max="500" value="100" 
+                                        class="w-16 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded px-2 py-0.5 text-right font-mono text-xs text-emerald-400 focus:outline-none">
+                                </div>
+                            </div>
+                            <input type="range" id="threadsSlider" min="1" max="500" value="100" class="w-full">
+                            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-1">
+                                <span>1 Thread</span>
+                                <span>250</span>
+                                <span>500 Max</span>
+                            </div>
+                        </div>
+
+                        <!-- Timeout Setting -->
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <label for="timeoutInput" class="text-xs font-mono uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                    Timeout (Seconds)
+                                </label>
+                                <div class="relative flex items-center">
+                                    <input type="number" id="timeoutInput" min="2" max="15" value="5" 
+                                        class="w-24 bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg pl-3 pr-8 py-1.5 font-mono text-xs text-slate-200 focus:outline-none transition-colors">
+                                    <span class="absolute right-2.5 text-[11px] font-mono text-slate-500 pointer-events-none">sec</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Execution Controls -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl backdrop-blur-sm">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="terminal-square" class="w-4 h-4 text-emerald-400"></i>
+                            <h2 class="font-mono font-semibold text-sm uppercase tracking-wider text-slate-200">Execution Controls</h2>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">EXEC-02</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3">
+                        <!-- START Button (Primary / Green) -->
+                        <button id="btnStart" type="button" 
+                            class="w-full py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] transition-all disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                            <span id="btnStartLabel">START ENGINE</span>
+                        </button>
+
+                        <div class="grid grid-cols-2 gap-3 sm:col-span-2 lg:col-span-1">
+                            <!-- PAUSE / RESUME Button (Warning / Yellow) -->
+                            <button id="btnPause" type="button" disabled
+                                class="w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                                <i id="pauseIcon" data-lucide="pause" class="w-4 h-4"></i>
+                                <span id="pauseText">PAUSE</span>
+                            </button>
+
+                            <!-- STOP Button (Danger / Red) -->
+                            <button id="btnStop" type="button" disabled
+                                class="w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer">
+                                <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                                <span>STOP</span>
+                            </button>
+                        </div>
+
+                        <!-- Optional Phase 2: real 1MB DL/UL -> STRONG -->
+                        <div class="mt-3 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <label class="cursor-pointer flex items-center gap-2 text-[11px] font-mono text-slate-300 select-none">
+                                    <input id="dataTestToggle" type="checkbox" class="accent-amber-500">
+                                    <span>Data Test <span class="text-slate-500">(1MB DL/UL)</span></span>
+                                </label>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-mono text-slate-500">Data Workers</span>
+                                <input id="dataWorkersInput" type="number" min="1" max="20" value="2"
+                                    class="w-14 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded px-2 py-0.5 text-right font-mono text-xs text-amber-400 focus:outline-none"
+                                    title="Parallel 1MB transfer checks (1..20)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- RIGHT COLUMN: Live Dashboard & Output Console (8 Cols on Desktop) -->
+            <section class="lg:col-span-8 flex flex-col gap-3 min-h-0">
+                
+                <!-- 3. Live Dashboard & Statistics -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 shadow-xl backdrop-blur-sm">
+                    <!-- Progress Header & Bar -->
+                    <div class="mb-3">
+                        <div class="flex items-center justify-between mb-2">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-cyan-400"></i>
+                                <span class="font-mono text-xs font-semibold uppercase tracking-wider text-slate-300">Task Progress</span>
+                                <span id="activeConfigSummary" class="hidden sm:inline-block text-[11px] font-mono text-slate-500 pl-2 border-l border-slate-800">
+                                    [100 Threads // 5s Timeout]
+                                </span>
+                            </div>
+                            <span id="progressPercentage" class="font-mono text-sm font-bold text-emerald-400">0%</span>
+                        </div>
+                        <!-- Dynamic Progress Bar -->
+                    <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5 relative">
+                        <div id="progressBar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400 transition-all duration-300"></div>
+                        <div id="goldBar" class="absolute left-0 top-0 h-full w-0 rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-400 transition-all duration-300 shadow-[0_0_10px_rgba(245,158,11,0.55)]"></div>
+                    </div>
+                    </div>
+
+                    <!-- 4 Statistic Cards -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
+                        <!-- Total Proxies -->
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-lg p-3.5 relative overflow-hidden group">
+                            <div class="flex items-center justify-between text-slate-400 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider">Total Proxies</span>
+                                <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+                            </div>
+                            <div id="statTotal" class="font-mono text-2xl font-bold text-white tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">Loaded in queue</div>
+                        </div>
+
+                        <!-- Checking... (becomes STRONG CHECKING during Phase 2) -->
+                        <div class="bg-slate-950/80 border border-slate-800/90 rounded-lg p-3.5 relative overflow-hidden">
+                            <div class="flex items-center justify-between text-slate-400 mb-1">
+                                <span id="checkingLabel" class="text-[11px] font-mono uppercase tracking-wider">Checking...</span>
+                                <i data-lucide="loader-2" id="checkingSpinner" class="w-4 h-4 text-amber-400"></i>
+                            </div>
+                            <div id="statChecking" class="font-mono text-2xl font-bold text-amber-400 tracking-tight">0</div>
+                            <div id="checkingSub" class="text-[10px] font-mono text-slate-500 mt-1">Remaining targets</div>
+                        </div>
+
+                        <!-- Live (Valid) -->
+                        <div class="bg-slate-950/80 border border-emerald-500/30 rounded-lg p-3.5 relative overflow-hidden shadow-[inset_0_0_20px_rgba(16,185,129,0.05)]">
+                            <div class="flex items-center justify-between text-emerald-400/90 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider font-semibold">Live (Valid)</span>
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+                            </div>
+                            <div id="statLive" class="font-mono text-2xl font-bold text-emerald-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-emerald-500/70 mt-1">Verified working</div>
+                        </div>
+
+                        <!-- STRONG (Data-Verified) -->
+                        <div class="bg-slate-950/80 border border-amber-500/30 rounded-lg p-3.5 relative overflow-hidden shadow-[inset_0_0_20px_rgba(245,158,11,0.05)]">
+                            <div class="flex items-center justify-between text-amber-400/90 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider font-semibold">STRONG</span>
+                                <i data-lucide="gem" class="w-4 h-4 text-amber-400"></i>
+                            </div>
+                            <div id="statStrong" class="font-mono text-2xl font-bold text-amber-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-amber-500/70 mt-1">1MB DL/UL verified</div>
+                        </div>
+
+                        <!-- Dead (Failed) -->
+                        <div class="bg-slate-950/80 border border-rose-500/20 rounded-lg p-3.5 relative overflow-hidden">
+                            <div class="flex items-center justify-between text-rose-400/90 mb-1">
+                                <span class="text-[11px] font-mono uppercase tracking-wider">Dead (Failed)</span>
+                                <i data-lucide="x-circle" class="w-4 h-4 text-rose-400"></i>
+                            </div>
+                            <div id="statDead" class="font-mono text-2xl font-bold text-rose-400 tracking-tight">0</div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">Connection dropped</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Real-Time Output Console (Terminal View) -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl shadow-xl backdrop-blur-sm flex flex-col overflow-hidden flex-1 min-h-0">
+                    <!-- Terminal Window Header -->
+                    <div class="bg-slate-950 px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center space-x-3">
+                            <!-- macOS style window dots -->
+                            <div class="flex space-x-1.5">
+                                <span class="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
+                                <span class="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
+                            </div>
+                            <div class="flex items-center space-x-1.5 font-mono text-xs text-slate-300 pl-2 border-l border-slate-800">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span>root@proxhunter:~/live_proxies#</span>
+                            </div>
+                        </div>
+
+                        <!-- Terminal Utility Buttons -->
+                        <div class="flex items-center space-x-2">
+                            <button id="btnCopyConsole" type="button" title="Copy Live Proxies"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] flex items-center space-x-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="copy" class="w-3 h-3 text-cyan-400"></i>
+                                <span id="copyBtnText">Copy All</span>
+                            </button>
+                            <button id="btnExportAll" type="button" title="Export all LIVE + STRONG proxies to one .txt"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px] flex items-center space-x-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="download" class="w-3 h-3 text-emerald-400"></i>
+                                <span>Export All Live</span>
+                            </button>
+                            <button id="btnExportStrong" type="button" title="Export STRONG proxies only"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 font-mono text-[11px] flex items-center space-x-1.5 transition-colors cursor-pointer">
+                                <i data-lucide="gem" class="w-3 h-3 text-amber-400"></i>
+                                <span>Export Strong</span>
+                            </button>
+                            <button id="btnClearConsole" type="button" title="Clear Console"
+                                class="px-2.5 py-1 rounded bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-300 border border-slate-800 hover:border-rose-500/30 font-mono text-[11px] flex items-center space-x-1 transition-colors cursor-pointer">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                                <span>Clear</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Scrollable Output Box -->
+                    <div id="terminalOutput" class="flex-1 min-h-0 grid grid-cols-2 gap-2.5 p-2.5 bg-[#05080f] font-mono text-xs sm:text-sm">
+                        <div class="flex flex-col min-h-0 rounded-lg border border-slate-800/80 overflow-hidden bg-slate-950/60">
+                            <div class="px-3 py-1.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+                                <span class="text-emerald-400 font-semibold">LIVE</span>
+                                <span id="livePaneCount" class="text-emerald-400">0</span>
+                            </div>
+                            <div id="livePane" class="terminal-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-1">
+                                <div id="liveHint" class="text-slate-500 text-center py-10 text-[11px] px-2">Phase-1 LIVE proxies appear here</div>
+                            </div>
+                        </div>
+                        <div id="strongPaneWrap" class="flex flex-col min-h-0 rounded-lg border border-amber-500/30 overflow-hidden bg-slate-950/60 transition-all duration-300">
+                            <div class="px-3 py-1.5 bg-slate-950 border-b border-amber-500/30 flex items-center justify-between gap-2">
+                                <span class="text-amber-400 font-semibold shrink-0">STRONG (1MB DL/UL)</span>
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span id="strongFailCount" class="hidden shrink-0 text-[10px] font-mono text-rose-400">0 fail</span>
+                                    <button id="btnShowWorking" type="button" title="Hide the red DATA_FAIL rows"
+                                        class="shrink-0 text-[10px] font-mono uppercase tracking-wide border rounded px-2 py-0.5 transition-colors bg-slate-900/60 text-slate-400 border-slate-700 hover:text-slate-200">Show Only Working</button>
+                                    <span id="strongPaneCount" class="text-amber-400 font-semibold">0</span>
+                                </div>
+                            </div>
+                            <div id="p2Telemetry" class="hidden px-3 py-1 border-b border-amber-500/20 bg-amber-500/5 font-mono text-[10px] leading-snug text-amber-300/90 whitespace-nowrap overflow-hidden text-ellipsis select-none"></div>
+                            <div id="strongPane" class="terminal-scroll flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-1">
+                                <div id="strongPlaceholder" class="text-slate-500 text-center py-10 text-[11px] px-2">Enable Data Test to filter STRONG proxies</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Terminal Footer Bar -->
+                    <div class="bg-slate-950 px-4 py-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                        <div class="flex items-center space-x-2">
+                            <span class="inline-block w-2 h-2 rounded-full bg-emerald-500/70"></span>
+                            <span>STREAM: <span id="streamStatusText" class="text-slate-300">STANDBY</span></span>
+                        </div>
+                        <div>
+                            <span>CAPTURED LINES: <strong id="consoleLineCount" class="text-emerald-400">0</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Non-Intrusive Toast Notification -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 border border-emerald-500/50 text-slate-100 px-4 py-3 rounded-lg shadow-2xl flex items-center space-x-3 font-mono text-xs">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span id="toastMessage">Notification</span>
+    </div>
+
+    <div class="fixed bottom-1.5 right-3 z-40 text-[10px] font-mono text-slate-600 select-none pointer-events-none">by Dracula</div>
+
+    <!-- Embedded Vanilla JavaScript Logic -->
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // --- pywebview bridge handlers (Python -> JS, text-node updates only) ---
+        window.__nexusPush = function (payload) {
+            if (typeof payload.run_id === 'number' && state.activeRunId && payload.run_id < state.activeRunId) {
+                return;                         // drop stale updates from an earlier run
+            }
+            if (typeof payload.run_id === 'number' && payload.run_id > state.activeRunId) {
+                state.activeRunId = payload.run_id;
+            }
+            if (payload.is_running === true && !state.isRunning && !state.isStopping) {
+                // Self-heal UI if backend is actively running (never get stuck on green START ENGINE)
+                state.isRunning = true;
+                els.btnPause.disabled = false;
+                els.btnStop.disabled = false;
+                setConfigDisabled(true);
+                setStartButton('RUNNING...', 'loader', START_CLASS_DEFAULT, true);
+            }
+            if (typeof payload.total === 'number') state.totalProxies = payload.total;
+            if (typeof payload.checked === 'number') state.checkedCount = payload.checked;
+            if (typeof payload.live === 'number') state.liveCount = payload.live;
+            if (typeof payload.dead === 'number') state.deadCount = payload.dead;
+            if (typeof payload.strong === 'number') state.strongCount = payload.strong;
+            if (typeof payload.p2_done === 'number') state.p2Done = payload.p2_done;
+            if (typeof payload.p2_total === 'number') {
+                state.p2Total = payload.p2_total;
+                if (payload.p2_total > 0 && !state.p2Active) {
+                    state.p2Active = true;          // Phase 2 started: un-dim gold pane
+                    state.dataPhaseRunning = true;  // hide "Start Data Test Now" -> show spinning STRONG state
+                    applyDataTestMode();
+                    showToast(`STRONG check started on ${payload.p2_total} proxies (1MB DL/UL)…`);
+                }
+            }
+            if (typeof payload.p2_failed === 'number') state.p2Failed = payload.p2_failed;
+            if (typeof payload.p2_current === 'string') state.p2Current = payload.p2_current;
+            if (typeof payload.p2_last === 'string') state.p2Last = payload.p2_last;
+            if (typeof payload.paused === 'boolean') {
+                state.isPaused = payload.paused;
+                els.pauseText.textContent = payload.paused ? "RESUME" : "PAUSE";
+                els.pauseIcon.setAttribute('data-lucide', payload.paused ? 'play' : 'pause');
+                lucide.createIcons();
+                setSystemStatus(payload.paused ? 'paused' : 'running');
+                if (state.isRunning) setWorkersDisabled(!payload.paused);
+            }
+            if (payload.lines && payload.lines.length) {
+                payload.lines.forEach(item => {
+                    const hasReason = typeof item[3] === 'string';
+                    appendProxyToConsole(
+                        item[0], item[1], item[2],
+                        hasReason ? item[3] : null,
+                        hasReason ? (item[4] || {}) : (item[3] || {}));
+                });
+            }
+            updateDashboardUI();
+        };
+
+        // Phase-2 result row event: MOVE the row from the LIVE pane into the
+        // gold STRONG pane. Payload is exactly what UiBridge sends:
+        // [proxyUrl, latencyMs, tier, reason] (tier STRONG | DATA_FAIL; a
+        // legacy 2-element payload [url, latency] is treated as STRONG).
+        window.__nexusTierUpdate = function (item) {
+            try {
+                const url = Array.isArray(item) ? item[0] : (item && item.url);
+                const latency = Array.isArray(item) ? item[1] : (item && item.latency);
+                const tier = (Array.isArray(item) ? item[2] : (item && item.tier)) || 'STRONG';
+                const reason = (Array.isArray(item) ? item[3] : (item && item.reason)) || '';
+                const details = (Array.isArray(item) ? item[4] : (item && item.details)) || {};
+                if (!url) return;
+                removeLiveRowByUrl(url);                // keyed lookup: exact data-proxy match
+                if (typeof appendProxyToConsole === 'function') {
+                    appendProxyToConsole(url, latency, tier, reason, details);   // builds a clean row if not found
+                }
+                if (typeof sortPaneByScore === 'function') sortPaneByScore(els.strongPane);
+                if (typeof updateDashboardUI === 'function') updateDashboardUI();   // counters are DOM-derived
+            } catch (e) {
+                // one bad tier event must never break the bridge or the page
+            }
+        };
+
+        window.__nexusStatus = function (mode, text) {
+            setSystemStatus(mode);
+        };
+
+        window.__nexusToast = function (message) { showToast(message); };
+
+        window.__nexusFinish = function (summary) {
+            if (summary && typeof summary.run_id === 'number' && state.activeRunId && summary.run_id !== state.activeRunId) {
+                return;                         // ignore stale finish event from an earlier run
+            }
+            if (state._stopFallbackTimer) {
+                clearTimeout(state._stopFallbackTimer);
+                state._stopFallbackTimer = null;
+            }
+            state.isStopping = false;
+            state.isRunning = false;
+            state.isPaused = false;
+            finishSimulation();
+            if (summary && summary.message) showToast(summary.message);
+        };
+
+        window.__nexusPing = function () {
+            if (window.pywebview && window.pywebview.api) {
+                window.pywebview.api.ping('pong-from-js');
+            }
+            return 'bridge-ready';
+        };
+
+
+
+        // --- Application State ---
+        const state = {
+            isRunning: false,
+            isPaused: false,
+            isStopping: false,
+            activeRunId: 0,
+            _stopFallbackTimer: null,
+            timerId: null,
+            sourceMode: 'online', // 'online' | 'local'
+            localFilePath: null,
+            totalProxies: 0,
+            checkedCount: 0,
+            liveCount: 0,
+            deadCount: 0,
+            strongCount: 0,
+            capturedProxies: [],
+            lastExportDir: null,
+            dataTestOn: false,
+            dataPhaseRunning: false,
+            p2Active: false,           // Phase 2 has items -> keep STRONG pane bright
+            p2Failed: 0,               // Phase-2 attempts that failed the 1MB test
+            p2Current: '',             // proxy URL currently under the 1MB test
+            p2Last: '',                // last Phase-2 result reason (ok / data_*)
+            showOnlyWorking: false,    // right-pane filter: hide red DATA_FAIL rows
+            failedProxies: [],         // URLs that failed Phase 2 (never exported/copied)
+            _goldBtn: false
+        };
+
+        // --- DOM Elements ---
+        const els = {
+            protocolCheckboxes: document.querySelectorAll('.protocol-checkbox'),
+            protoWarning: document.getElementById('protoWarning'),
+            btnSourceOnline: document.getElementById('btnSourceOnline'),
+            btnSourceLocal: document.getElementById('btnSourceLocal'),
+            onlineSourcePanel: document.getElementById('onlineSourcePanel'),
+            localSourcePanel: document.getElementById('localSourcePanel'),
+            btnBrowseFile: document.getElementById('btnBrowseFile'),
+            localPathBox: document.getElementById('localPathBox'),
+            localCountDisplay: document.getElementById('localCountDisplay'),
+            threadsSlider: document.getElementById('threadsSlider'),
+            threadsNumber: document.getElementById('threadsNumber'),
+            timeoutInput: document.getElementById('timeoutInput'),
+            btnStart: document.getElementById('btnStart'),
+            btnPause: document.getElementById('btnPause'),
+            pauseIcon: document.getElementById('pauseIcon'),
+            pauseText: document.getElementById('pauseText'),
+            btnStop: document.getElementById('btnStop'),
+            activeConfigSummary: document.getElementById('activeConfigSummary'),
+            progressBar: document.getElementById('progressBar'),
+            progressPercentage: document.getElementById('progressPercentage'),
+            checkingSpinner: document.getElementById('checkingSpinner'),
+            statTotal: document.getElementById('statTotal'),
+            statChecking: document.getElementById('statChecking'),
+            checkingLabel: document.getElementById('checkingLabel'),
+            checkingSub: document.getElementById('checkingSub'),
+            statLive: document.getElementById('statLive'),
+            statDead: document.getElementById('statDead'),
+            terminalOutput: document.getElementById('terminalOutput'),
+            livePane: document.getElementById('livePane'),
+            strongPane: document.getElementById('strongPane'),
+            strongPaneWrap: document.getElementById('strongPaneWrap'),
+            strongPlaceholder: document.getElementById('strongPlaceholder'),
+            liveHint: document.getElementById('liveHint'),
+            livePaneCount: document.getElementById('livePaneCount'),
+            strongPaneCount: document.getElementById('strongPaneCount'),
+            strongFailCount: document.getElementById('strongFailCount'),
+            btnShowWorking: document.getElementById('btnShowWorking'),
+            p2Telemetry: document.getElementById('p2Telemetry'),
+            streamStatusText: document.getElementById('streamStatusText'),
+            consoleLineCount: document.getElementById('consoleLineCount'),
+            btnCopyConsole: document.getElementById('btnCopyConsole'),
+            copyBtnText: document.getElementById('copyBtnText'),
+            btnExportAll: document.getElementById('btnExportAll'),
+            btnExportStrong: document.getElementById('btnExportStrong'),
+            statStrong: document.getElementById('statStrong'),
+            dataTestToggle: document.getElementById('dataTestToggle'),
+            dataWorkersInput: document.getElementById('dataWorkersInput'),
+            btnClearConsole: document.getElementById('btnClearConsole'),
+            toastNotification: document.getElementById('toastNotification'),
+            toastMessage: document.getElementById('toastMessage'),
+            providerAll: document.getElementById('providerAll'),
+            providerToggle: document.getElementById('providerToggle'),
+            providerGridWrap: document.getElementById('providerGridWrap'),
+            targetBtn: document.getElementById('targetBtn'),
+            targetPopover: document.getElementById('targetPopover'),
+            targetBtnLabel: document.getElementById('targetBtnLabel'),
+            targetCustomInput: document.getElementById('targetCustomInput'),
+            targetCustomApply: document.getElementById('targetCustomApply'),
+            scrapeLimitInput: document.getElementById('scrapeLimitInput'),
+            scrapeUnlimited: document.getElementById('scrapeUnlimited')
+        };
+
+        // --- Provider Selector + Scrape Limit (v3: bound AFTER els exists) ---
+        const providerBoxes = document.querySelectorAll('.provider-checkbox');
+        let providerDrawerOpen = false;
+
+        function updateProviderCounter() {
+            const boxes = Array.from(providerBoxes);
+            const selected = boxes.filter(cb => cb.checked).length;
+            const arrow = providerDrawerOpen ? '\u25B2' : '\u25BC';
+            els.providerToggle.textContent =
+                `Select Providers (${selected}/${boxes.length} Selected) ${arrow}`;
+        }
+
+        function updateProviderAllStyle() {
+            const boxes = Array.from(providerBoxes);
+            const allChecked = boxes.every(cb => cb.checked);
+            els.providerAll.className = allChecked
+                ? "px-2.5 py-1 rounded bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono text-[11px] font-semibold hover:bg-emerald-500/25 transition-colors cursor-pointer"
+                : "px-2.5 py-1 rounded bg-slate-800 border border-slate-700 text-slate-300 font-mono text-[11px] font-semibold hover:bg-slate-700 transition-colors cursor-pointer";
+            // explicit visual sync on the pill labels (in addition to peer-checked CSS)
+            boxes.forEach(cb => {
+                if (cb.nextElementSibling) {
+                    cb.nextElementSibling.classList.toggle('pill-active', cb.checked);
+                }
+            });
+        }
+
+        function updateProviderUI() {
+            updateProviderCounter();
+            updateProviderAllStyle();
+        }
+
+        els.providerAll.addEventListener('click', () => {
+            const boxes = Array.from(providerBoxes);
+            const totalCount = boxes.length;
+            const checkedCount = boxes.filter(cb => cb.checked).length;
+            const makeChecked = checkedCount < totalCount;   // any unchecked -> ALL
+            boxes.forEach(cb => { cb.checked = makeChecked; });
+            updateProviderUI();
+            saveSettingsNow();
+        });
+
+        providerBoxes.forEach(cb => cb.addEventListener('change', updateProviderUI));
+
+        els.providerToggle.addEventListener('click', () => {
+            providerDrawerOpen = !providerDrawerOpen;
+            els.providerGridWrap.classList.toggle('expanded', providerDrawerOpen);
+            updateProviderCounter();
+        });
+
+        els.scrapeUnlimited.addEventListener('change', () => {
+            els.scrapeLimitInput.disabled = els.scrapeUnlimited.checked;
+            els.scrapeLimitInput.classList.toggle('opacity-40', els.scrapeUnlimited.checked);
+        });
+
+        function getSelectedProviders() {
+            const boxes = Array.from(providerBoxes);
+            const allChecked = boxes.every(cb => cb.checked);
+            const noneChecked = boxes.every(cb => !cb.checked);
+            if (allChecked || noneChecked) return null;      // null = ALL providers
+            return boxes.filter(cb => cb.checked).map(cb => cb.value);
+        }
+
+        function getScrapeLimit() {
+            if (els.scrapeUnlimited.checked) return null;    // MAX (unlimited)
+            const n = parseInt(els.scrapeLimitInput.value, 10);
+            return (n && n >= 10) ? n : 500;
+        }
+
+        updateProviderUI();
+
+        // --- Target URL selector (v4: compact popover, zero layout height) ---
+        state.targetUrl = 'https://www.google.com/generate_204';
+        state.targetLabel = 'Google';
+
+        function updateTargetPresetStyles() {
+            document.querySelectorAll('.target-preset').forEach(btn => {
+                const active = btn.dataset.targetUrl === state.targetUrl;
+                btn.classList.toggle('border-emerald-500/60', active);
+                btn.classList.toggle('bg-emerald-500/10', active);
+            });
+        }
+
+        function normalizeTargetUrlJs(url) {
+            url = (url || '').trim();
+            if (!url) return null;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            return url;
+        }
+
+        function setTarget(url, label) {
+            state.targetUrl = url;
+            state.targetLabel = label;
+            els.targetBtnLabel.textContent = 'Target: ' + label;
+            els.targetBtn.title = url;
+            els.targetPopover.classList.add('hidden');
+            updateTargetPresetStyles();
+            updateConfigSummary();
+        }
+
+        function getTargetUrl() { return state.targetUrl; }
+
+        els.targetBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            els.targetPopover.classList.toggle('hidden');
+        });
+
+        document.querySelectorAll('.target-preset').forEach(btn => {
+            btn.addEventListener('click', () => { setTarget(btn.dataset.targetUrl, btn.dataset.targetLabel); saveSettingsNow(); });
+        });
+
+        els.targetCustomApply.addEventListener('click', () => {
+            const url = normalizeTargetUrlJs(els.targetCustomInput.value);
+            if (!url) { showToast('Enter a domain or URL first.'); return; }
+            setTarget(url, 'Custom');
+            saveSettingsNow();
+        });
+
+        els.targetCustomInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') els.targetCustomApply.click();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!els.targetPopover.classList.contains('hidden')
+                && !els.targetPopover.contains(e.target)
+                && !els.targetBtn.contains(e.target)) {
+                els.targetPopover.classList.add('hidden');
+            }
+        });
+
+        updateTargetPresetStyles();
+
+        // --- Persistent settings (v5: settings.json via pywebview bridge) ---
+        let saveTimer = null;
+
+        function collectSettings() {
+            return {
+                protocols: getSelectedProtocols(),
+                threads: parseInt(els.threadsNumber.value, 10) || 100,
+                timeout: parseFloat(els.timeoutInput.value) || 5,
+                scrape_limit: getScrapeLimit(),
+                max_unlimited: els.scrapeUnlimited.checked,
+                selected_providers: getSelectedProviders(),
+                source_mode: state.sourceMode,
+                local_file_path: state.localFilePath || null,
+                target_url: state.targetUrl,
+                target_label: state.targetLabel,
+                data_test_enabled: els.dataTestToggle.checked,
+                data_workers: parseInt(els.dataWorkersInput.value, 10) || 2,
+                last_export_dir: state.lastExportDir || null
+            };
+        }
+
+        function saveSettingsNow() {
+            if (state._hydrating) return;
+            if (!(window.pywebview && window.pywebview.api)) return;
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                window.pywebview.api.save_settings(collectSettings());
+            }, 250);
+        }
+
+        function applySavedSettings(s) {
+            state._hydrating = true;
+            try {
+                if (Array.isArray(s.protocols) && s.protocols.length) {
+                    els.protocolCheckboxes.forEach(cb => { cb.checked = s.protocols.includes(cb.value); });
+                }
+                if (s.threads) { els.threadsNumber.value = s.threads; els.threadsSlider.value = s.threads; }
+                if (s.timeout) { els.timeoutInput.value = s.timeout; }
+                if (typeof s.max_unlimited === 'boolean') {
+                    els.scrapeUnlimited.checked = s.max_unlimited;
+                    els.scrapeLimitInput.disabled = s.max_unlimited;
+                    els.scrapeLimitInput.classList.toggle('opacity-40', s.max_unlimited);
+                }
+                if (s.scrape_limit) els.scrapeLimitInput.value = s.scrape_limit;
+                if (typeof s.data_test_enabled === 'boolean') {
+                    els.dataTestToggle.checked = s.data_test_enabled;
+                    state.dataTestOn = s.data_test_enabled;
+                }
+                if (s.data_workers) els.dataWorkersInput.value = s.data_workers;
+                if (s.last_export_dir) state.lastExportDir = s.last_export_dir;
+                if (Array.isArray(s.selected_providers)) {
+                    providerBoxes.forEach(cb => { cb.checked = s.selected_providers.includes(cb.value); });
+                } else if (s.selected_providers === null) {
+                    providerBoxes.forEach(cb => { cb.checked = true; });
+                }
+                if (s.target_url) setTarget(s.target_url, s.target_label || 'Custom');
+                if (s.local_file_path) applyLocalFile(s.local_file_path, s.local_file_lines || 0);
+                if (s.source_mode === 'local') els.btnSourceLocal.click();
+                else if (s.source_mode === 'online') els.btnSourceOnline.click();
+                updateProviderUI();
+                updateConfigSummary();
+                updateDashboardUI();
+            } catch (e) {
+                console.error('hydrate failed', e);
+            } finally {
+                state._hydrating = false;
+            }
+        }
+
+        function whenBridgeReady(cb) {
+            if (window.pywebview && window.pywebview.api) { cb(); return; }
+            let tries = 0;
+            const t = setInterval(() => {
+                tries += 1;
+                if ((window.pywebview && window.pywebview.api) || tries > 100) {
+                    clearInterval(t);
+                    if (tries <= 100) cb();
+                }
+            }, 100);
+        }
+
+        whenBridgeReady(async () => {
+            try {
+                const saved = await window.pywebview.api.load_settings();
+                if (saved && typeof saved === 'object' && Object.keys(saved).length > 0) {
+                    applySavedSettings(saved);
+                }
+            } catch (e) { /* first run — nothing saved yet */ }
+        });
+
+        els.protocolCheckboxes.forEach(cb => cb.addEventListener('change', saveSettingsNow));
+        providerBoxes.forEach(cb => cb.addEventListener('change', saveSettingsNow));
+        els.threadsSlider.addEventListener('change', saveSettingsNow);
+        els.threadsNumber.addEventListener('change', saveSettingsNow);
+        els.timeoutInput.addEventListener('change', saveSettingsNow);
+        els.scrapeUnlimited.addEventListener('change', saveSettingsNow);
+        els.scrapeLimitInput.addEventListener('change', saveSettingsNow);
+        els.dataTestToggle.addEventListener('change', saveSettingsNow);
+        els.dataWorkersInput.addEventListener('change', saveSettingsNow);
+        els.dataTestToggle.addEventListener('change', () => {
+            state.dataTestOn = els.dataTestToggle.checked;
+            if (state.isRunning) updateGoldStartButton();
+        });
+
+        function applyDataTestMode() {
+            // once Phase 2 has items, the gold pane stays bright (p2Active wins)
+            const on = els.dataTestToggle.checked || state.p2Active;
+            els.strongPaneWrap.classList.toggle('opacity-40', !on);
+            els.strongPaneWrap.classList.toggle('saturate-50', !on);
+        }
+        els.dataTestToggle.addEventListener('change', applyDataTestMode);
+        applyDataTestMode();
+
+        // --- Helper: Show Toast Message ---
+        let toastTimeout;
+        function showToast(message) {
+            els.toastMessage.textContent = message;
+            els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                els.toastNotification.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        // --- Synchronize Threads Slider & Number Input ---
+        function updateConfigSummary() {
+            const threads = els.threadsNumber.value;
+            const timeout = els.timeoutInput.value;
+            const target = state.targetLabel || 'Google';
+            els.activeConfigSummary.textContent = `[${threads} Threads // ${timeout}s // Target: ${target}]`;
+        }
+
+        els.threadsSlider.addEventListener('input', (e) => {
+            els.threadsNumber.value = e.target.value;
+            updateConfigSummary();
+        });
+
+        els.threadsNumber.addEventListener('input', (e) => {
+            let val = parseInt(e.target.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            if (val > 500) val = 500;
+            els.threadsSlider.value = val;
+            updateConfigSummary();
+        });
+
+        els.timeoutInput.addEventListener('input', updateConfigSummary);
+
+        // --- Data Source Toggle Logic ---
+        els.btnSourceOnline.addEventListener('click', () => {
+            if (state.isRunning) return;
+            state.sourceMode = 'online';
+            els.btnSourceOnline.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm";
+            els.btnSourceLocal.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5";
+            els.onlineSourcePanel.classList.remove('hidden');
+            els.localSourcePanel.classList.add('hidden');
+            saveSettingsNow();
+        });
+
+        els.btnSourceLocal.addEventListener('click', () => {
+            if (state.isRunning) return;
+            state.sourceMode = 'local';
+            els.btnSourceLocal.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 flex items-center justify-center gap-1.5 shadow-sm";
+            els.btnSourceOnline.className = "py-2 px-2.5 rounded-md font-mono text-xs font-medium transition-all text-slate-400 hover:text-slate-200 flex items-center justify-center gap-1.5";
+            els.localSourcePanel.classList.remove('hidden');
+            els.onlineSourcePanel.classList.add('hidden');
+            saveSettingsNow();
+        });
+
+        // --- Local Proxy File: native dialog + visible path (v5) ---
+        function applyLocalFile(path, lines) {
+            state.localFilePath = path;
+            els.localPathBox.textContent = path;
+            els.localPathBox.classList.add('text-emerald-300', 'border-emerald-500/40');
+            els.localCountDisplay.textContent = lines > 0
+                ? `${lines} raw lines detected — parsed on START`
+                : 'Saved for future runs — line count updates on START';
+            els.localCountDisplay.className = "text-[11px] font-mono text-emerald-400 mt-0.5 px-1";
+            showToast(`Loaded ${lines} lines — ${path.split('\\').pop()}${state.isRunning ? ' (will be used on next START)' : ''}`);
+            // persist IMMEDIATELY on pick (no debounce — set once, stays forever)
+            if (window.pywebview && window.pywebview.api) {
+                window.pywebview.api.save_settings(collectSettings());
+            }
+        }
+
+        async function pickLocalFile() {
+            if (!(window.pywebview && window.pywebview.api)) {
+                showToast('The native file picker needs the desktop app.');
+                return;
+            }
+            const res = await window.pywebview.api.select_local_file();
+            if (res && res.ok) applyLocalFile(res.path, res.lines);
+            else if (res && res.canceled) showToast('File selection canceled.');
+            else if (res && res.error) showToast('Error: ' + res.error);
+        }
+
+        els.btnBrowseFile.addEventListener('click', pickLocalFile);
+
+        // --- Helper: Get Selected Protocols ---
+        function getSelectedProtocols() {
+            return Array.from(els.protocolCheckboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+        }
+
+        // --- Helper: Generate Realistic Dummy Proxy (protocol://IP:PORT) ---
+        const commonPorts = [80, 8080, 3128, 1080, 4145, 8888, 9050, 8443, 3129, 10808];
+        
+        function generateDummyProxy(protocols) {
+            const protocol = protocols[Math.floor(Math.random() * protocols.length)];
+
+            // Realistic public IPv4 generator
+            const firstOctets = [45, 51, 64, 89, 103, 138, 159, 167, 178, 185, 192, 198, 203];
+            const o1 = firstOctets[Math.floor(Math.random() * firstOctets.length)];
+            const o2 = Math.floor(Math.random() * 254) + 1;
+            const o3 = Math.floor(Math.random() * 254) + 1;
+            const o4 = Math.floor(Math.random() * 254) + 1;
+            const port = commonPorts[Math.floor(Math.random() * commonPorts.length)];
+
+            return `${protocol}://${o1}.${o2}.${o3}.${o4}:${port}`;
+        }
+
+        // --- Update Top System Status Indicator ---
+        function setSystemStatus(mode) {
+            if (mode === 'running') {
+                els.checkingSpinner.classList.add('animate-spin');
+                els.progressBar.classList.add('animate-stripes');
+                els.streamStatusText.textContent = "ACTIVE";
+                els.streamStatusText.className = "text-emerald-400 font-semibold";
+            } else if (mode === 'paused') {
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "PAUSED";
+                els.streamStatusText.className = "text-amber-400 font-semibold";
+            } else if (mode === 'grabbing') {
+                els.checkingSpinner.classList.add('animate-spin');
+                els.progressBar.classList.add('animate-stripes');
+                els.streamStatusText.textContent = "FETCHING SOURCES";
+                els.streamStatusText.className = "text-cyan-400 font-semibold";
+            } else if (mode === 'completed') {
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "COMPLETED";
+                els.streamStatusText.className = "text-cyan-400";
+            } else {
+                els.checkingSpinner.classList.remove('animate-spin');
+                els.progressBar.classList.remove('animate-stripes');
+                els.streamStatusText.textContent = "STANDBY";
+                els.streamStatusText.className = "text-slate-300";
+            }
+        }
+
+        // --- Update Dashboard Numbers & Progress Bar ---
+        function updateDashboardUI() {
+            const remaining = Math.max(0, state.totalProxies - state.checkedCount);
+            const percent = state.totalProxies > 0 
+                ? Math.min(100, Math.round((state.checkedCount / state.totalProxies) * 100)) 
+                : 0;
+
+            els.statTotal.textContent = state.totalProxies.toLocaleString();
+            els.statLive.textContent = state.liveCount.toLocaleString();
+            els.statDead.textContent = state.deadCount.toLocaleString();
+            if (state.p2Total > 0) {
+                // Phase 2 in progress: this card now reports the STRONG queue
+                els.checkingLabel.textContent = "STRONG CHECKING";
+                els.checkingSub.textContent = "1MB DL/UL left";
+                els.statChecking.textContent =
+                    Math.max(0, state.p2Total - state.p2Done).toLocaleString();
+                if (state.isRunning && !state.isPaused && state.p2Done < state.p2Total) {
+                    els.streamStatusText.textContent = "STRONG TEST";
+                    els.streamStatusText.className = "text-amber-400";
+                }
+            } else {
+                els.checkingLabel.textContent = "Checking...";
+                els.checkingSub.textContent = "Remaining targets";
+                els.statChecking.textContent = remaining.toLocaleString();
+            }
+            // pane headers + top Strong stat stay synced with the RENDERED rows
+            const liveRows = countProxyRows(els.livePane);
+            // STRONG counters count WORKING rows only — DATA_FAIL rows are
+            // rendered red in the right pane but never counted as STRONG.
+            const strongWorking = countProxyRows(els.strongPane, true);
+            const failedRows = countProxyRows(els.strongPane) - strongWorking;
+            els.livePaneCount.textContent = liveRows.toLocaleString();
+            els.strongPaneCount.textContent = strongWorking.toLocaleString();
+            els.statStrong.textContent = strongWorking.toLocaleString();
+            if (els.strongFailCount) {
+                els.strongFailCount.textContent = `${failedRows} fail`;
+                els.strongFailCount.classList.toggle('hidden', failedRows === 0);
+            }
+
+            // Phase-2 live telemetry under the STRONG pane header — the user
+            // always sees what is being tested, how many passed, how many failed
+            if (els.p2Telemetry) {
+                const tel = els.p2Telemetry;
+                if (state.p2Total > 0 && state.p2Done < state.p2Total) {
+                    tel.classList.remove('hidden');
+                    const tail = state.p2Current ? (' · ' + state.p2Current)
+                        : (state.p2Last ? (' · last: ' + state.p2Last) : '');
+                    tel.textContent = `Testing 1MB DL/UL: ${state.p2Done}/${state.p2Total}`
+                        + ` | Passed: ${strongWorking} | Failed: ${state.p2Failed}${tail}`;
+                } else if (state.p2Total > 0 && state.p2Done >= state.p2Total) {
+                    tel.classList.remove('hidden');
+                    const allBad = strongWorking === 0;
+                    tel.className = "px-3 py-1 border-b border-amber-500/20 bg-amber-500/5 "
+                        + "font-mono text-[10px] leading-snug whitespace-nowrap overflow-hidden "
+                        + "text-ellipsis select-none "
+                        + (allBad ? "text-rose-300/90" : "text-emerald-300/90");
+                    tel.textContent = `Phase 2 Done: ${strongWorking}/${state.p2Total}`
+                        + ` passed 1MB test (${state.p2Failed} failed)`;
+                } else {
+                    tel.classList.add('hidden');
+                }
+            }
+
+            els.progressBar.style.width = `${percent}%`;
+            els.progressPercentage.textContent = `${percent}%`;
+            els.consoleLineCount.textContent = state.capturedProxies.length.toLocaleString();
+
+            // gold overlay: Phase-2 (1MB DL/UL) progress on top of the green bar
+            const p2pct = state.p2Total > 0
+                ? Math.min(100, Math.round((state.p2Done / state.p2Total) * 100))
+                : 0;
+            const gb = document.getElementById('goldBar');
+            if (gb) gb.style.width = p2pct + '%';
+            updateGoldStartButton();
+        }
+
+        // --- Gold skip-to-Phase-2 button state ---
+        const START_CLASS_DEFAULT = "w-full py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] hover:shadow-[0_0_25px_rgba(16,185,129,0.5)] transition-all disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer";
+        const START_CLASS_GOLD = "w-full py-3 px-4 rounded-lg font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.35)] hover:shadow-[0_0_25px_rgba(245,158,11,0.55)] transition-all disabled:opacity-40 disabled:pointer-events-none disabled:shadow-none cursor-pointer";
+
+        function setStartButton(label, icon, cls, disabled, spin) {
+            els.btnStart.className = cls;
+            els.btnStart.disabled = disabled;
+            const ic = els.btnStart.querySelector('i, svg');
+            if (ic) {
+                ic.setAttribute('data-lucide', icon);
+                ic.classList.toggle('animate-spin', !!spin);
+            }
+            const lbl = document.getElementById('btnStartLabel');
+            if (lbl) lbl.textContent = label;
+            lucide.createIcons();
+            const svg = els.btnStart.querySelector('svg');
+            if (svg) svg.classList.toggle('animate-spin', !!spin);
+        }
+
+        function updateGoldStartButton() {
+            if (state.isStopping) return;
+            const inP2 = state.isRunning && (state.dataPhaseRunning || state.p2Total > 0);
+            if (inP2) {
+                const wantLabel = state.p2Total > 0
+                    ? `STRONG Test Running (${state.p2Done}/${state.p2Total})`
+                    : 'Running Data Test...';
+                if (state._btnMode !== 'p2') {
+                    state._btnMode = 'p2';
+                    state._goldBtn = false;
+                    setStartButton(wantLabel, 'loader-2', START_CLASS_GOLD, true, true);
+                } else {
+                    const lbl = document.getElementById('btnStartLabel');
+                    if (lbl && lbl.textContent !== wantLabel) lbl.textContent = wantLabel;
+                }
+            } else if (state.isRunning && state.dataTestOn) {
+                if (!state._goldBtn || state._btnMode !== 'skip') {
+                    state._goldBtn = true;
+                    state._btnMode = 'skip';
+                    setStartButton(`\u26A1 Start Data Test Now (${state.liveCount} Live)`,
+                        'zap', START_CLASS_GOLD, state.liveCount === 0, false);
+                } else {
+                    els.btnStart.disabled = state.liveCount === 0;
+                    const lbl = document.getElementById('btnStartLabel');
+                    if (lbl) lbl.textContent = `\u26A1 Start Data Test Now (${state.liveCount} Live)`;
+                }
+            } else if (state.isRunning) {
+                state._goldBtn = false;
+                if (state._btnMode !== 'run') {
+                    state._btnMode = 'run';
+                    setStartButton('RUNNING...', 'loader-2', START_CLASS_DEFAULT, true, true);
+                }
+            } else if (state._goldBtn || state._btnMode !== 'idle') {
+                state._goldBtn = false;
+                state._btnMode = 'idle';
+                setStartButton('START ENGINE', 'play', START_CLASS_DEFAULT, false, false);
+            }
+        }
+
+        function resetStartButton() {
+            state.dataPhaseRunning = false;
+            state._goldBtn = false;
+            state._btnMode = 'idle';
+            setStartButton('START ENGINE', 'play', START_CLASS_DEFAULT, false, false);
+        }
+
+        // --- Clipboard helper with guaranteed fallbacks (WebView2-safe) ---
+        // 1) navigator.clipboard (localhost bridge = secure context, user gesture present)
+        // 2) hidden textarea + document.execCommand('copy')
+        // 3) Python side (BackendApi.copy_to_clipboard -> clip.exe)
+        async function copyProxyText(text) {
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(text);
+                    return 'clipboard-api';
+                }
+            } catch (e) { /* fall through */ }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                return 'exec-command';
+            } catch (e) { /* fall through */ }
+            try {
+                if (window.pywebview && window.pywebview.api
+                        && typeof window.pywebview.api.copy_to_clipboard === 'function') {
+                    window.pywebview.api.copy_to_clipboard(text);
+                    return 'pywebview';
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        }
+
+        // --- Row helpers (keyed by canonical proxy string, no textContent scanning) ---
+        function proxyRowOf(pane, proxyString) {
+            return [...pane.children].filter(r => r.dataset && r.dataset.proxy === proxyString)[0] || null;
+        }
+        function countProxyRows(pane, excludeFail) {
+            return [...pane.children].filter(r => r.dataset && r.dataset.proxy
+                && !(excludeFail && r.dataset.fail)).length;
+        }
+        function removeLiveRowByUrl(proxyString) {
+            const row = proxyRowOf(els.livePane, proxyString);
+            if (row) row.remove();
+        }
+
+        // --- Print Live / Phase-2 Result to Output Console ---
+        // tier: "LIVE" (left pane) | "STRONG" (gold, right) | "DATA_FAIL" (red, right)
+        // details (optional): {score, country, anonymity, sources_count, dl_kbps,
+        //   ul_kbps, p2_ms}
+        function appendProxyToConsole(proxyString, latencyMs, tier, reason, details) {
+            const strong = tier === "STRONG";
+            const fail = tier === "DATA_FAIL";
+            const det = details || {};
+            if (els.liveHint) els.liveHint.classList.add('hidden');
+            if ((strong || fail) && els.strongPlaceholder) els.strongPlaceholder.classList.add('hidden');
+            if (strong || fail) els.strongPaneWrap.classList.remove('opacity-40', 'saturate-50');
+
+            if (!state.capturedProxies.includes(proxyString)) {
+                state.capturedProxies.push(proxyString);    // unique only: no export/counter dupes
+            }
+            if (fail && !state.failedProxies.includes(proxyString)) {
+                state.failedProxies.push(proxyString);      // NEVER copied/exported as working
+            }
+
+            const line = document.createElement('div');
+            line.className = "proxy-row flex flex-col gap-0.5 py-1 px-2 rounded cursor-pointer overflow-hidden "
+                + "border border-transparent transition-all duration-150 group "
+                + (strong
+                    ? "hover:bg-amber-500/10 hover:border-amber-500/30"
+                    : fail
+                        ? "hover:bg-rose-500/10 hover:border-rose-500/30"
+                        : "hover:bg-slate-900/80 hover:border-emerald-500/25");
+            line.dataset.proxy = proxyString;
+            if (fail) line.dataset.fail = "1";              // Show-Only-Working filter key
+            const sc = Number(det.score || 0);
+            line.dataset.score = String(sc);
+
+            // Top line: canonical proxy URL (truncated cleanly) + compact ping on the right
+            const topRow = document.createElement('div');
+            topRow.className = "flex items-center justify-between gap-2 min-w-0";
+
+            const proxySpan = document.createElement('span');
+            proxySpan.className = "proxy-text text-[11px] leading-tight truncate min-w-0 "
+                + (strong
+                    ? "text-amber-400 font-semibold"
+                    : fail
+                        ? "text-rose-400 font-semibold"
+                        : "text-emerald-400 font-medium");
+            proxySpan.textContent = proxyString;
+            topRow.appendChild(proxySpan);
+
+            const rightTop = document.createElement('span');
+            rightTop.className = "flex items-center gap-1.5 shrink-0 whitespace-nowrap";
+
+            // click-to-copy feedback badge (flashes on the row for ~1.3s)
+            const copiedBadge = document.createElement('span');
+            copiedBadge.className = "copy-badge hidden text-[9px] font-bold text-emerald-300 "
+                + "bg-emerald-500/20 border border-emerald-400/40 rounded px-1 py-0.5 leading-none select-none";
+            copiedBadge.textContent = "Copied!";
+            rightTop.appendChild(copiedBadge);
+
+            const ping = (typeof latencyMs === 'number' && latencyMs > 0)
+                ? Math.round(latencyMs)
+                : Math.floor(Math.random() * 380) + 24;
+            const pingSpan = document.createElement('span');
+            pingSpan.className = "text-[10px] leading-none text-slate-500 group-hover:text-slate-300 tabular-nums select-none";
+            pingSpan.textContent = `${ping}ms`;
+            rightTop.appendChild(pingSpan);
+            topRow.appendChild(rightTop);
+
+            // Second line: crisp small quality badges on the left + compact status/speed on the right
+            const badges = [];
+            if (sc > 0) {
+                const scoreBadge = document.createElement('span');
+                const hot = sc >= 70;
+                scoreBadge.className = "score-badge text-[9px] leading-none font-mono font-bold rounded px-1 py-0.5 select-none shrink-0 "
+                    + (hot ? "text-emerald-300 bg-emerald-500/15 border border-emerald-400/30"
+                           : "text-slate-400 bg-slate-800/60 border border-slate-700/60");
+                scoreBadge.title = "Quality score 0-100 (speed + latency + anonymity + protocol + rarity)";
+                scoreBadge.textContent = `★${sc.toFixed(0)}`;
+                badges.push(scoreBadge);
+            }
+            if (det.country) {
+                const c = document.createElement('span');
+                c.className = "text-[9px] leading-none font-mono text-slate-400 border border-slate-800 rounded px-1 py-0.5 select-none shrink-0";
+                c.textContent = String(det.country).slice(0, 6);
+                badges.push(c);
+            }
+            if (det.anonymity && det.anonymity !== 'unknown') {
+                const a = document.createElement('span');
+                const elite = det.anonymity === 'elite';
+                a.className = "text-[9px] leading-none font-mono rounded px-1 py-0.5 select-none shrink-0 "
+                    + (elite ? "text-violet-300 border border-violet-500/40 bg-violet-500/10"
+                             : det.anonymity === 'transparent'
+                                ? "text-rose-300 border border-rose-500/40"
+                                : "text-slate-400 border border-slate-800");
+                a.textContent = det.anonymity === 'elite' ? 'ELITE'
+                    : det.anonymity === 'anonymous' ? 'ANON' : 'TRANS';
+                a.title = 'Anonymity level';
+                badges.push(a);
+            }
+            if (Number(det.sources_count || 1) <= 1 && (strong || fail)) {
+                const r = document.createElement('span');
+                r.className = "text-[9px] leading-none font-mono text-cyan-300/80 border border-cyan-500/30 rounded px-1 py-0.5 select-none shrink-0";
+                r.title = 'Rare: listed by a single provider (less used)';
+                r.textContent = 'RARE';
+                badges.push(r);
+            }
+
+            line.appendChild(topRow);
+
+            const statusSpan = document.createElement('span');
+            const speedBit = (strong && det.dl_kbps) ? `↓${Math.round(det.dl_kbps)}K/s ` : '';
+            statusSpan.className = "text-[9px] leading-none font-mono truncate min-w-0 select-none "
+                + (strong ? "text-amber-400/80" : fail ? "text-rose-400/80" : "text-slate-600");
+            statusSpan.textContent = strong ? `${speedBit}[STRONG]`
+                : fail ? `[FAIL: ${reason || 'unknown'}]`
+                    : `[OK]`;
+
+            if (badges.length > 0 || strong || fail) {
+                const metaRow = document.createElement('div');
+                metaRow.className = "flex items-center justify-between gap-2 min-w-0";
+                const badgeWrap = document.createElement('div');
+                badgeWrap.className = "flex items-center gap-1 flex-wrap min-w-0";
+                badges.forEach(b => badgeWrap.appendChild(b));
+                metaRow.appendChild(badgeWrap);
+                metaRow.appendChild(statusSpan);
+                line.appendChild(metaRow);
+            } else {
+                // Plain LIVE row without badges: keep it a tight single line
+                const okTiny = document.createElement('span');
+                okTiny.className = "text-[9px] leading-none text-emerald-500/60 select-none";
+                okTiny.textContent = "[OK]";
+                rightTop.appendChild(okTiny);
+            }
+
+            // Click-to-Copy: copies the canonical protocol://IP:PORT string
+            line.addEventListener('click', async () => {
+                copiedBadge.classList.remove('hidden');     // instant feedback (before the async copy)
+                const how = await copyProxyText(proxyString);
+                showToast(how ? `Copied ${proxyString}` : 'Copy failed — clipboard unavailable.');
+                setTimeout(() => copiedBadge.classList.add('hidden'), 1300);
+            });
+
+            // route: LIVE -> LEFT pane; STRONG + DATA_FAIL -> RIGHT gold pane
+            // (moved out of LIVE — the stale LIVE row is removed by
+            // __nexusTierUpdate). Idempotent per URL. Respect the filter.
+            const pane = (strong || fail) ? els.strongPane : els.livePane;
+            if (!proxyRowOf(pane, proxyString)) {
+                if (fail && state.showOnlyWorking) line.classList.add('hidden');
+                pane.appendChild(line);
+            }
+
+            // per-pane wheel-friendly auto-scroll (only when already near bottom)
+            autoScrollPane(els.livePane);
+            if (strong || fail) autoScrollPane(els.strongPane);
+        }
+
+        // --- Sort a result pane by quality score (best first); unscored rows last ---
+        function sortPaneByScore(pane) {
+            const rows = [...pane.children].filter(r => r.dataset && r.dataset.proxy);
+            if (rows.length < 2) return;
+            rows.sort((a, b) => (Number(b.dataset.score || 0) - Number(a.dataset.score || 0)));
+            const frag = document.createDocumentFragment();
+            rows.forEach(r => frag.appendChild(r));
+            pane.appendChild(frag);
+        }
+
+        // --- Show Only Working toggle (right pane: hide red DATA_FAIL rows) ---
+        const SHOW_WORKING_OFF = "shrink-0 text-[10px] font-mono uppercase tracking-wide border rounded px-2 py-0.5 transition-colors bg-slate-900/60 text-slate-400 border-slate-700 hover:text-slate-200";
+        const SHOW_WORKING_ON = "shrink-0 text-[10px] font-mono uppercase tracking-wide border rounded px-2 py-0.5 transition-colors bg-amber-500 text-slate-950 border-amber-400/60 font-semibold";
+        function applyShowOnlyWorking() {
+            const on = state.showOnlyWorking;
+            if (els.btnShowWorking) {
+                els.btnShowWorking.className = on ? SHOW_WORKING_ON : SHOW_WORKING_OFF;
+            }
+            [...els.strongPane.children].forEach(r => {
+                if (r.dataset && r.dataset.fail) r.classList.toggle('hidden', on);
+            });
+        }
+        if (els.btnShowWorking) {
+            els.btnShowWorking.addEventListener('click', () => {
+                state.showOnlyWorking = !state.showOnlyWorking;
+                applyShowOnlyWorking();
+                showToast(state.showOnlyWorking
+                    ? 'Showing working (STRONG) proxies only.'
+                    : 'Showing all Phase-2 results (STRONG + DATA FAIL).');
+            });
+        }
+
+        function autoScrollPane(pane) {
+            const nearBottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 60;
+            if (nearBottom) pane.scrollTop = pane.scrollHeight;
+        }
+
+        // --- Toggle Inputs Disabled State During Run ---
+        function setWorkersDisabled(disabled) {
+            els.threadsSlider.disabled = disabled;
+            els.threadsNumber.disabled = disabled;
+            if (els.dataWorkersInput) els.dataWorkersInput.disabled = disabled;
+        }
+
+        function setConfigDisabled(disabled) {
+            els.protocolCheckboxes.forEach(cb => cb.disabled = disabled);
+            // Browse stays AVAILABLE during a run: pick the NEXT file while
+            // the current one is still being tested (used on next START).
+            setWorkersDisabled(disabled);
+            els.timeoutInput.disabled = disabled;
+        }
+
+        // --- Simulation Tick (Runs every 500ms as required) ---
+        function runSimulationTick() {
+            if (!state.isRunning || state.isPaused) return;
+
+            const selectedProtocols = getSelectedProtocols();
+            const threads = parseInt(els.threadsNumber.value, 10) || 100;
+
+            // Calculate step size based on thread count so progress completes smoothly
+            const stepTotal = Math.max(2, Math.min(8, Math.ceil(threads / 35)));
+            const remainingBefore = state.totalProxies - state.checkedCount;
+            const actualStep = Math.min(stepTotal, remainingBefore);
+
+            if (actualStep <= 0) {
+                finishSimulation();
+                return;
+            }
+
+            // Always find at least 1 live proxy every 500ms tick to print to the console
+            const liveFoundThisTick = 1;
+            const deadFoundThisTick = Math.max(0, actualStep - liveFoundThisTick);
+
+            state.checkedCount += actualStep;
+            state.liveCount += liveFoundThisTick;
+            state.deadCount += deadFoundThisTick;
+
+            // Generate and print the live proxy in exact required format: protocol://IP:PORT
+            const proxyStr = generateDummyProxy(selectedProtocols);
+            appendProxyToConsole(proxyStr);
+
+            updateDashboardUI();
+
+            if (state.checkedCount >= state.totalProxies) {
+                finishSimulation();
+            }
+        }
+
+        // --- Start Engine Handler ---
+        function resetForFreshRun() {
+            if (state._stopFallbackTimer) {
+                clearTimeout(state._stopFallbackTimer);
+                state._stopFallbackTimer = null;
+            }
+            state.isRunning = true;
+            state.isPaused = false;
+            state.isStopping = false;
+            state.dataPhaseRunning = false;
+            state._goldBtn = false;
+            state._btnMode = 'run';
+            state.checkedCount = 0;
+            state.liveCount = 0;
+            state.deadCount = 0;
+            state.totalProxies = 0;
+            state.strongCount = 0;
+            state.p2Done = 0;
+            state.p2Total = 0;
+            state.p2Active = false;
+            state.p2Failed = 0;
+            state.p2Current = '';
+            state.p2Last = '';
+            state.failedProxies = [];       // fresh run: nothing failed yet
+            state.capturedProxies = [];
+            els.livePane.innerHTML = '';
+            els.strongPane.innerHTML = '';
+            els.strongPane.appendChild(els.strongPlaceholder);
+            els.strongPlaceholder.classList.remove('hidden');
+            const gb = document.getElementById('goldBar');
+            if (gb) gb.style.width = '0%';          // reset the Phase-2 gold overlay
+            setStartButton('RUNNING...', 'loader', START_CLASS_DEFAULT, true);
+            els.btnPause.disabled = false;
+            els.btnStop.disabled = false;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            lucide.createIcons();
+            setConfigDisabled(true);
+            updateDashboardUI();
+        }
+
+        async function startViaBackend(selectedProtocols) {
+            if (state.sourceMode === 'local' && !state.localFilePath) {
+                showToast('Select a local .txt file first (Browse).');
+                pickLocalFile();
+                return;
+            }
+            saveSettingsNow();      // persist exactly what is being launched
+            resetForFreshRun();
+            setSystemStatus('grabbing');
+            const config = {
+                protocols: selectedProtocols,
+                threads: parseInt(els.threadsNumber.value, 10) || 100,
+                timeout: parseFloat(els.timeoutInput.value) || 5,
+                source: state.sourceMode,
+                local_file_path: state.sourceMode === 'local' ? state.localFilePath : null,
+                selected_providers: getSelectedProviders(),
+                scrape_limit: getScrapeLimit(),
+                data_test_enabled: els.dataTestToggle.checked,
+                data_workers: parseInt(els.dataWorkersInput.value, 10) || 2,
+                target_url: getTargetUrl()
+            };
+            try {
+                const res = await window.pywebview.api.start_process(config);
+                if (res && res.ok) {
+                    if (typeof res.run_id === 'number') state.activeRunId = res.run_id;
+                } else if (res && res.ok === false) {
+                    showToast(res.error || 'Engine busy');
+                    if (res.busy) {
+                        // Keep UI synced with the still-running backend instead of turning green
+                        if (typeof res.run_id === 'number') state.activeRunId = res.run_id;
+                        state.isRunning = true;
+                        state.isStopping = false;
+                        els.btnPause.disabled = false;
+                        els.btnStop.disabled = false;
+                        setConfigDisabled(true);
+                        updateGoldStartButton();
+                    } else {
+                        state.isRunning = false;
+                        resetStartButton();
+                        els.btnPause.disabled = true;
+                        els.btnStop.disabled = true;
+                        setConfigDisabled(false);
+                        setSystemStatus('idle');
+                    }
+                }
+            } catch (e) {
+                showToast('Backend error: ' + e);
+                state.isRunning = false;
+                resetStartButton();
+                setConfigDisabled(false);
+                setSystemStatus('idle');
+            }
+        }
+
+        function startSimulation() {
+            // Original mock simulation — still used when opened in a plain browser.
+            resetForFreshRun();
+            state.totalProxies = 120; // Default batch size for mock simulation
+            setSystemStatus('running');
+            runSimulationTick();
+            clearInterval(state.timerId);
+            state.timerId = setInterval(runSimulationTick, 500);
+        }
+
+        els.btnStart.addEventListener('click', () => {
+            const selectedProtocols = getSelectedProtocols();
+            if (selectedProtocols.length === 0) {
+                els.protoWarning.classList.remove('hidden');
+                showToast('Please select at least one protocol (HTTP, HTTPS, SOCKS4, SOCKS5).');
+                return;
+            }
+            els.protoWarning.classList.add('hidden');
+
+            if (window.pywebview && window.pywebview.api) {
+                if (state.isRunning && state.dataTestOn && !state.dataPhaseRunning) {
+                    if (state.isPaused) {
+                        showToast('Resume first before starting Data Test.');
+                        return;
+                    }
+                    state.dataPhaseRunning = true;
+                    setStartButton('Running Data Test...', 'loader', START_CLASS_GOLD, true);
+                    window.pywebview.api.skip_to_phase2().then(res => {
+                        if (res && res.ok === false) {
+                            state.dataPhaseRunning = false;
+                            updateGoldStartButton();
+                            showToast(res.error || 'Skip failed');
+                        }
+                    });
+                    return;
+                }
+                startViaBackend(selectedProtocols);      // real engine
+            } else {
+                startSimulation();                        // browser-preview fallback
+            }
+        });
+
+        // --- Pause / Resume Handler ---
+        els.btnPause.addEventListener('click', () => {
+            if (!state.isRunning) return;
+            const resuming = state.isPaused;
+            const newThreads = parseInt(els.threadsNumber.value, 10) || 100;
+            const newDataWorkers = parseInt(els.dataWorkersInput.value, 10) || 2;
+            if (window.pywebview && window.pywebview.api) {
+                if (resuming) {
+                    window.pywebview.api.toggle_pause(newThreads, newDataWorkers);
+                } else {
+                    window.pywebview.api.toggle_pause();
+                }
+            }
+
+            state.isPaused = !state.isPaused;
+
+            if (state.isPaused) {
+                els.pauseText.textContent = "RESUME";
+                els.pauseIcon.setAttribute('data-lucide', 'play');
+                els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 transition-all cursor-pointer";
+                setWorkersDisabled(false);
+                setSystemStatus('paused');
+                showToast('Checker paused. You can adjust Threads / Data Workers before resuming.');
+            } else {
+                els.pauseText.textContent = "PAUSE";
+                els.pauseIcon.setAttribute('data-lucide', 'pause');
+                els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all cursor-pointer";
+                setWorkersDisabled(true);
+                saveSettingsNow();
+                setSystemStatus('running');
+                showToast(`Checker resumed (${newThreads} threads, ${newDataWorkers} data workers).`);
+            }
+            lucide.createIcons();
+        });
+
+        // --- Stop Handler ---
+        els.btnStop.addEventListener('click', () => {
+            if (!state.isRunning || state.isStopping) return;
+            clearInterval(state.timerId);
+            if (window.pywebview && window.pywebview.api) {
+                state.isStopping = true;
+                state.isPaused = false;
+                state._btnMode = 'stopping';
+                els.btnPause.disabled = true;
+                els.btnStop.disabled = true;
+                setStartButton('STOPPING...', 'loader', START_CLASS_DEFAULT, true);
+                setSystemStatus('idle');
+                showToast('Stopping — waiting for engine teardown…');
+                window.pywebview.api.stop_process();
+                // Safety net: unlock UI if bridge ever fails to deliver finish
+                if (state._stopFallbackTimer) clearTimeout(state._stopFallbackTimer);
+                state._stopFallbackTimer = setTimeout(() => {
+                    if (state.isStopping) {
+                        state.isStopping = false;
+                        state.isRunning = false;
+                        finishSimulation();
+                    }
+                }, 5000);
+                return;
+            }
+            state.isRunning = false;
+            state.isPaused = false;
+
+            resetStartButton();
+            els.btnPause.disabled = true;
+            els.btnStop.disabled = true;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            els.btnPause.className = "w-full py-2.5 px-3 rounded-lg font-mono font-semibold text-xs uppercase tracking-wider flex items-center justify-center space-x-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 transition-all disabled:opacity-35 disabled:pointer-events-none cursor-pointer";
+            lucide.createIcons();
+
+            setConfigDisabled(false);
+            setSystemStatus('idle');
+            showToast('Execution stopped by user.');
+        });
+
+        // --- Finish Simulation Naturally ---
+        function finishSimulation() {
+            clearInterval(state.timerId);
+            state.isRunning = false;
+            state.isPaused = false;
+
+            resetStartButton();
+            els.btnPause.disabled = true;
+            els.btnStop.disabled = true;
+            els.pauseText.textContent = "PAUSE";
+            els.pauseIcon.setAttribute('data-lucide', 'pause');
+            lucide.createIcons();
+
+            setConfigDisabled(false);
+            setSystemStatus('completed');
+            showToast(`Validation complete! Found ${state.liveCount} live proxies.`);
+        }
+
+        // --- Working-copy list: every captured proxy EXCEPT Phase-2 failures.
+        // Export Strong (backend tier filter) and Copy All both draw from the
+        // rule: a DATA_FAIL proxy is NEVER delivered as a working proxy,
+        // regardless of the Show Only Working toggle state.
+        function workingCopyList() {
+            return state.capturedProxies.filter(u => !state.failedProxies.includes(u));
+        }
+
+        // --- Terminal Action: Copy All Proxies ---
+        els.btnCopyConsole.addEventListener('click', async () => {
+            const list = workingCopyList();
+            if (list.length === 0) {
+                showToast('No live proxies in console to copy.');
+                return;
+            }
+            const how = await copyProxyText(list.join('\n'));
+            if (!how) {
+                showToast('Copy failed — clipboard unavailable.');
+                return;
+            }
+
+            els.copyBtnText.textContent = "Copied!";
+            showToast(`Copied ${list.length} proxies to clipboard (working only).`);
+            setTimeout(() => {
+                els.copyBtnText.textContent = "Copy All";
+            }, 1800);
+        });
+
+        // --- Unified exports (server-side SAVE_DIALOG, remembers folder) ---
+        async function exportProxies(kind) {
+            if (!(window.pywebview && window.pywebview.api)) {
+                showToast('Export needs the desktop app.');
+                return;
+            }
+            if (state.capturedProxies.length === 0) {
+                showToast('Nothing to export yet — run a check first.');
+                return;
+            }
+            const res = await window.pywebview.api.export_proxies(kind);
+            if (res && res.ok) showToast(`Exported ${res.count} proxies -> ${res.path}`);
+            else if (res && res.canceled) showToast('Export canceled.');
+            else showToast((res && res.error) ? ('Export error: ' + res.error) : 'Export failed.');
+        }
+
+        els.btnExportAll.addEventListener('click', () => exportProxies('all'));
+        els.btnExportStrong.addEventListener('click', () => exportProxies('strong'));
+
+        // --- Terminal Action: Clear Console ---
+        els.btnClearConsole.addEventListener('click', () => {
+            state.capturedProxies = [];
+            state.failedProxies = [];
+            els.livePane.innerHTML = '';
+            els.strongPane.innerHTML = '';
+            els.strongPane.appendChild(els.strongPlaceholder);
+            els.strongPlaceholder.classList.remove('hidden');
+            els.consoleLineCount.textContent = '0';
+            showToast('Terminal output cleared.');
+        });
+
+        // last line of the script — lets the backend verify the page JS fully loaded
+        window.__nexusReady = true;
+    </script>
+</body>
+</html>
